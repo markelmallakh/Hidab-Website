@@ -174,11 +174,17 @@
     }));
   }
   // leaving: the camera pulls out of this page's bar with the page still showing through it; the bar folds shut at the very end
+  const hxStop = e => { if (e.type !== 'keydown' || /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); };
+  const hxHold = on => ['wheel', 'touchmove', 'keydown'].forEach(t => (on ? addEventListener : removeEventListener)(t, hxStop, { passive: false, capture: true }));
   function leave(url) {
     const bar = barFor(H.dataset.page);
     try { sessionStorage.setItem('hidab-nav', '1'); sessionStorage.setItem('hidab-from-bar', bar); } catch (err) {}
     if (!OK || RM || !hx) { location.href = url; return; }
-    stopScroll(true);
+    // hold the page still without hiding its scrollbar: hiding it widens the page by the scrollbar's width, so the
+    // page jumped sideways on click and the H here sat half a scrollbar to the right of the H on the next page
+    if (lenis) lenis.stop();
+    H.classList.add('hx-leaving');
+    hxHold(true);
     const o = { p: 1, v: 0 };
     const view = hxView();
     const draw = () => hxDraw(o.p, bar, o.v, view);
@@ -200,7 +206,7 @@
     e.preventDefault();
     leave(url.href);
   });
-  addEventListener('pageshow', e => { if (e.persisted && hx) { hx.classList.remove('is-on', 'is-live'); stopScroll(false); } });
+  addEventListener('pageshow', e => { if (e.persisted && hx) { hx.classList.remove('is-on', 'is-live'); H.classList.remove('hx-leaving'); hxHold(false); stopScroll(false); } });
 
   /* ── header: transparent; it reads the ground under it, section by section, and switches its type ──
      Each section's tone comes from data-hdr-tone="dark|light" if set, otherwise from its own background

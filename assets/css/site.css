@@ -38,6 +38,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
+.lenis.lenis-stopped.hx-leaving{overflow:auto}
 html{overflow-x:clip;scrollbar-gutter:stable}
 body{margin:0;background:var(--bone);color:var(--ink);font:400 16px/1.6 var(--f);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip;font-kerning:normal;font-feature-settings:"ss01" 0}
 img,svg,video{display:block;max-width:100%}
