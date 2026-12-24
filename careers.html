@@ -15,11 +15,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&display=swap">
 <!-- the language switch, in Alexandria (the Arabic site's face); only these letters are fetched -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500&text=%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=7a7e97a7">
+<!-- the page's own ground before any stylesheet lands, so a page switch never shows the browser's white;
+     a page reached through the H starts dark, under the closed H -->
+<style>html{background:#F6F5F1}html.is-arriving{background:#141415}</style>
+<link rel="stylesheet" href="assets/css/site.css?v=95ac17f0">
 <link rel="stylesheet" href="assets/css/pages.css?v=98c793db">
 <link rel="stylesheet" href="assets/css/mobile.css?v=4e205fb8">
 <script>
   if('scrollRestoration' in history)history.scrollRestoration='manual';
+  addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){});v.updateCallbackDone.catch(function(){});}});
   (function(d){var h=d.documentElement;h.classList.remove('no-js');h.classList.add('js');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('rm');
   try{if(sessionStorage.getItem('hidab-nav')==='1')h.classList.add('is-arriving');else if(!sessionStorage.getItem('hidab-seen')&&h.dataset.page==='index'&&!h.classList.contains('rm'))h.classList.add('is-intro');}catch(e){}})(document);
@@ -98,7 +102,7 @@
 <main id="main">
 
 <section class="phero phero-c cr-ban wrap" data-hdr-tone="dark" data-phero aria-labelledby="cr-h">
-  <p class="eyebrow" data-hero-line><svg aria-hidden="true" focusable="false" class="eyebrow-i" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 1.68 336.99 151.42"><rect x="0" y="1.68555" width="9.971" height="151.420"/><rect x="25.1523" y="1.68555" width="9.971" height="151.420"/><rect x="50.3086" y="1.68555" width="9.971" height="151.420"/><rect x="75.4648" y="1.68555" width="9.971" height="151.420"/><rect x="100.621" y="1.68555" width="9.971" height="151.420"/><rect x="125.773" y="61.373" width="9.971" height="91.733"/><rect x="150.926" y="61.373" width="9.970" height="91.733"/><rect x="176.086" y="61.373" width="9.971" height="91.733"/><rect x="201.238" y="61.373" width="9.971" height="91.733"/><rect x="226.395" y="1.68555" width="9.970" height="151.420"/><rect x="251.551" y="1.68555" width="9.970" height="151.420"/><rect x="276.707" y="1.68555" width="9.971" height="151.420"/><rect x="301.859" y="1.68555" width="9.971" height="151.420"/><rect x="327.016" y="1.68555" width="9.970" height="151.420"/></svg><span>Careers</span></p>
+  <p class="eyebrow" data-hero-line><span>Careers</span></p>
   <h1 class="h1" id="cr-h" data-hero-title data-split>Join HIDAB Communities.</h1>
   <p class="phero-sub" data-hero-rest>A developer that stays with what it builds. We hire people who care how a place works ten years after handover.</p>
 </section>

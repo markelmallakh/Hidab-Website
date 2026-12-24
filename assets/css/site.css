@@ -34,6 +34,10 @@
 
 /* base */
 *,*::before,*::after{box-sizing:border-box;min-width:0}
+/* page switches: the browser keeps the last frame of the old page (the closed H) on screen until the new one
+   can paint, then swaps at once; the H animation itself does the transition */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--hdr) + 24px)}
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}

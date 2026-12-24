@@ -15,11 +15,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&display=swap">
 <!-- the language switch, in Alexandria (the Arabic site's face); only these letters are fetched -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500&text=%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9&display=swap">
-<link rel="stylesheet" href="assets/css/site.css?v=7a7e97a7">
+<!-- the page's own ground before any stylesheet lands, so a page switch never shows the browser's white;
+     a page reached through the H starts dark, under the closed H -->
+<style>html{background:#F6F5F1}html.is-arriving{background:#141415}</style>
+<link rel="stylesheet" href="assets/css/site.css?v=95ac17f0">
 <link rel="stylesheet" href="assets/css/pages.css?v=98c793db">
 <link rel="stylesheet" href="assets/css/mobile.css?v=4e205fb8">
 <script>
   if('scrollRestoration' in history)history.scrollRestoration='manual';
+  addEventListener('pagereveal',function(e){var v=e.viewTransition;if(v){v.ready.catch(function(){});v.finished.catch(function(){});v.updateCallbackDone.catch(function(){});}});
   (function(d){var h=d.documentElement;h.classList.remove('no-js');h.classList.add('js');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('rm');
   try{if(sessionStorage.getItem('hidab-nav')==='1')h.classList.add('is-arriving');else if(!sessionStorage.getItem('hidab-seen')&&h.dataset.page==='index'&&!h.classList.contains('rm'))h.classList.add('is-intro');}catch(e){}})(document);
