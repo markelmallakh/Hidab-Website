@@ -1400,6 +1400,10 @@ fieldset.is-bad legend{color:var(--copper)}
 .ct--tone .ct-rows dt{color:rgba(246,245,241,.68)}
 .ct--tone .ct-rows dd{color:#FFFFFF}
 @media (hover:hover) and (pointer:fine){.ct--tone .ct-rows a:hover{color:#F3D2B9}}
+/* sales office: a directions link under the address */
+.ct-rows .ct-dir{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-block-start:6px;font-size:13px;font-weight:500;color:#F3D2B9}
+.ct-dir svg{width:12px;height:12px;flex:none;transition:translate .3s var(--ease)}
+@media (hover:hover) and (pointer:fine){.ct--tone .ct-rows .ct-dir:hover{color:#FFFFFF}.ct-dir:hover svg{translate:2px -2px}}
 .ct--tone .tel-in .hdr-tel-i{background:#F6F5F1;color:#904523}
 .ct--tone .ct-form{box-shadow:0 40px 80px -30px rgba(40,14,4,.55)}
 .ct--tone .ct-form{color:var(--ink)}
@@ -1432,8 +1436,10 @@ fieldset.is-bad legend{color:var(--copper)}
 .ct-form .fq .field{gap:6px}
 .ct-form .fq .field>span,.ct-form .fq .field>label,.ct-form .fq .field legend{font-size:13px;font-weight:500;color:var(--ink)}
 .ct-form .fq .field legend{margin-block-end:8px}
-.ct-form .fq .chip{min-height:36px;padding:0 14px;font-size:13px;box-shadow:none;background:var(--bone)}
-.ct-form .fq .chip:has(input:checked){background:var(--ink)}
+/* the landing page's department pills: outlined, filled ink when picked */
+.ct-form .fq .chip{min-height:38px;padding:0 16px;gap:0;border:1px solid rgba(20,20,21,.2);background:transparent;box-shadow:none;font-size:14px;font-weight:400;color:var(--ink);transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)}
+@media (hover:hover) and (pointer:fine){.ct-form .fq .chip:hover{border-color:var(--ink)}}
+.ct-form .fq .chip:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--bone)}
 .ct-form .fq .field input,.ct-form .fq .field textarea{min-height:44px;padding:10px 14px;border-radius:8px;font-size:15px;box-shadow:none;background-color:var(--bone)}
 .ct-form .fq .field textarea{min-height:84px}
 @media (hover:hover) and (pointer:fine){.ct-form .fq .field input:hover,.ct-form .fq .field textarea:hover{background-color:var(--bone-2);box-shadow:none}}
@@ -1456,7 +1462,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .ct-form .fq .cc-list li .cc-dial{color:var(--muted)}
 .ct-form .fq .check{font-size:13px;flex-wrap:wrap}
 .ct-form .fq .check .field-err{flex-basis:100%;padding-inline-start:32px;margin-block-start:-4px}
-.ct-form .fq .cta{margin-block-start:2px}
+.ct-form .fq .cta{margin-block-start:2px;--bg:var(--ink);--fill:var(--copper)}
 
 /* contact: department emails as four cards */
 .ct-deps{padding-block-start:var(--sec)}

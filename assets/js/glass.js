@@ -95,7 +95,8 @@
       if (seen.has(el)) return;
       seen.add(el);
       if (ro) ro.observe(el);
-      if (fine) {
+      // data-glass-still keeps a pane's highlight fixed (the contact details panel)
+      if (fine && !el.hasAttribute('data-glass-still')) {
         // the highlight follows the pointer across the pane
         el.addEventListener('pointermove', e => {
           const b = el.getBoundingClientRect();

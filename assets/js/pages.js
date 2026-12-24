@@ -1155,7 +1155,7 @@
     const ctSec = ctForm && ctForm.closest('.ct');
     if (ctSec) {
       const lock = () => { ctSec.style.minHeight = ''; ctSec.style.minHeight = ctSec.offsetHeight + 'px'; };
-      const onDefault = () => { const c = $('input[name=topic]:checked', ctForm); return !c || c.value === 'buy'; };
+      const onDefault = () => { const c = $('input[name=topic]:checked', ctForm); return !c || c.value === 'sales'; };
       requestAnimationFrame(lock);
       (d.fonts && d.fonts.ready || Promise.resolve()).then(() => onDefault() && lock());
       let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => onDefault() && lock(), 200); });
