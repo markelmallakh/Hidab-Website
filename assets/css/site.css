@@ -159,6 +159,7 @@ sup{font-size:.42em;font-weight:500;vertical-align:top;line-height:1;position:re
 .cta-glass .cta-icon{background:#fff;color:var(--ink)}
 .cta-glass:focus-visible .cta-icon{background:var(--ink);color:#fff}@media (hover:hover) and (pointer:fine){.cta-glass:hover .cta-icon{background:var(--ink);color:#fff}}
 /* outlined call to action: a black line, the label alone; ink fills it from the centre on hover */
+.mh-more{display:none}
 .cta-line{--bg:transparent;--fg:var(--ink);--fill:var(--ink);--on:var(--bone);padding-inline:28px;box-shadow:inset 0 0 0 1px var(--ink)}
 .cta-line::before{clip-path:circle(0 at 50% 50%)}
 .cta-line:focus-visible::before{clip-path:circle(75% at 50% 50%)}@media (hover:hover) and (pointer:fine){.cta-line:hover::before{clip-path:circle(75% at 50% 50%)}}

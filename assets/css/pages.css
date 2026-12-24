@@ -1488,6 +1488,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .ct--tone .ct-copy{align-self:stretch;position:static;grid-template-rows:auto auto auto 1fr}
 .ct--tone .ct-glass{align-self:end}
 .ct-form .fq .cta{justify-self:stretch;justify-content:space-between}
+.fq-note{margin-block-start:-4px;font-size:12px;line-height:1.5;color:var(--muted);text-align:center;white-space:nowrap}
 .ct-form .ct-note{margin-block-start:-4px;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center}
 /* departments: one white panel, small corners, thin dividers between the four teams */
 .deps.deps--cards{gap:0;background:var(--paper);border-radius:10px;box-shadow:var(--sh);overflow:hidden}

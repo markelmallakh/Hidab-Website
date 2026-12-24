@@ -396,3 +396,85 @@
   .lm--g .maplibregl-ctrl-attrib{display:none}
   .lm--g.is-ml::after{content:"Map data \00A9  OpenStreetMap contributors, OpenMapTiles, OpenFreeMap";height:28px;line-height:28px;text-align:center;font-size:10px;letter-spacing:.01em;color:rgba(10,31,37,.5)}
 }
+@media (max-width:640px){
+  /* construction updates: the cards swipe, so the progress line and arrows come off */
+  .cs-foot{display:none}
+}
+@media (max-width:640px){
+  .gal-note{display:none}
+}
+@media (max-width:640px){
+  /* footer toggles: label on the left, a plain plus on the right; the links open under it on the left */
+  .foot-tg{justify-content:space-between}
+  .foot-tg i{width:auto;height:auto;border:0;border-radius:0}
+  .foot-tg svg{width:13px}
+  .foot-row:has(.foot-tg){justify-items:stretch;text-align:start}
+  .foot-acc .foot-links{justify-content:flex-start;max-width:none;margin-inline:0;column-gap:20px}
+  .foot-links .foot-all{justify-content:flex-start}
+}
+@media (max-width:640px){
+  .foot-acc .foot-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+  .foot-links .foot-all{grid-column:1/-1}
+}
+@media (max-width:640px){
+  /* post cards: no rule between the tag line and the title */
+  .mcard-top,.feat .mcard-top,.mplain .mcard-top{border-block-end:0;padding-block-end:0}
+}
+@media (max-width:640px){
+  /* home Media Center: View all leaves the heading and sits under the posts as an outline button, like All FAQs */
+  .media-home .sec-end{display:none}
+  .mh-more{display:flex;justify-content:center;margin-block-start:28px}
+}
+@media (max-width:640px){
+  /* home Media Center: the same compact feed as the Media Center page, photo on the left, tag, date and title on the right */
+  .media-home .mgrid.mplain{display:grid;gap:0;overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
+  .media-home .mgrid>.mcard{flex:none;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto;align-items:center;column-gap:14px;padding-block:14px;border-block-start:1px solid var(--line)}
+  .media-home .mgrid>.mcard:first-child{border-block-start:0}
+  .media-home .mcard-ph{aspect-ratio:1;margin:0;border-radius:12px}
+  .media-home .mcard>.mcard-b{padding-inline:0;gap:8px;grid-template-rows:auto}
+  .media-home .mcard-t{font-size:15.5px;line-height:1.3}
+  .media-home .mcard-r{display:none}
+}
+@media (max-width:640px){
+  /* FAQ filters: one compact line of pills */
+  .fq-side .tabs.fq-tabs{flex-wrap:nowrap;gap:5px;justify-content:center;max-width:100%}
+  .fq-tabs .tab{flex:none;min-height:36px;padding:0 11px;font-size:13px}
+  .fq-tabs .tabs-ind{height:36px}
+}
+@media (max-width:640px){
+  /* Contact: the title block, then the form, then the hotline / email / office card */
+  .ct{row-gap:20px}
+  .ct .ct-copy{display:contents}
+  .ct-copy>*{grid-column:1/-1}
+  .ct-copy>.eyebrow,.ct-copy>.h1,.ct-copy>.lead{justify-self:center;text-align:center}
+  .ct-form{order:1;margin-block-start:16px}
+  .ct-glass{order:2;margin-block-start:8px}
+}
+@media (max-width:640px){
+  /* Contact: the whole family photo across the top at its own shape, melting into the brown under the form */
+  .ct--tone::before{background:
+    linear-gradient(to bottom,rgba(28,14,8,.55) 0,rgba(28,14,8,.28) 120px,rgba(28,14,8,.34) 300px,rgba(58,33,22,.86) 470px,#3A2116 calc(133vw - 10px)),
+    url("../img/contact-family.jpg") center top/100% auto no-repeat,#3A2116}
+}
+@media (max-width:640px){
+  /* Contact form: tighter card, the four purposes on one line of small pills */
+  .ct-form{padding:18px 16px;border-radius:16px}
+  .ct-form .fq .form-body{gap:12px}
+  .ct-form .ct-two{gap:12px}
+  .ct-form .fq .field{gap:5px}
+  .ct-form .fq .field legend{margin-block-end:6px}
+  .ct-form .fq .chips{flex-wrap:nowrap;gap:4px}
+  .ct-form .fq .chips .chip{flex:none;min-height:34px;padding:0 9px;font-size:12px}
+  .ct-form .fq .field input{min-height:42px;padding-block:8px}
+  .ct-form .fq .dd-btn,.ct-form .fq .cc-btn{min-height:42px}
+  .ct-form .fq .field textarea{min-height:76px}
+}
+@media (max-width:640px){
+  .ct-form .ct-note{font-size:12px;white-space:nowrap}
+}
+@media (max-width:640px){
+  /* departments: one rule between departments only; the email sits straight under its line */
+  .deps--cards .dep{gap:6px;padding-block:20px}
+  .deps--cards .dep .dep-mail{margin-block-start:4px;padding-block-start:0;border-block-start:0}
+  .deps--cards .dep-copy{width:30px;height:30px}
+}
