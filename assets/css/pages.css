@@ -1556,3 +1556,14 @@ fieldset.is-bad legend{color:var(--copper)}
 @media (max-width:900px){.art-grid .art-body{grid-column:1/-1}}
 
 /* hover-gated */
+
+/* forms location, MapLibre: markers are zero-size wrappers so the existing pins centre on their point */
+.lm-ml{background:#F3F0EA}
+.lm--g .lm-ml.maplibregl-map{position:absolute;inset:0}
+.lm-ml-mk{width:0;height:0}
+.lm-ml-mk .lm-rtip{width:max-content}
+.lm-ml .lm-mk--dest{transition:opacity .3s var(--ease)}
+.lm-ml .maplibregl-ctrl-group{border-radius:10px;box-shadow:0 8px 22px rgba(10,31,37,.14)}
+.lm-ml .maplibregl-ctrl-attrib{background:rgba(243,240,234,.75);font-size:10px}
+@media (min-width:901px){.lm--g.is-ml .lm-gm{right:calc(var(--gut) + 56px)}}
+@media (max-width:900px){.lm--g.is-ml .lm-ml.maplibregl-map{position:relative;inset:auto;height:420px}}

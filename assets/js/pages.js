@@ -181,7 +181,7 @@
 
 /* ── about CEO message: the emblem's bars rise behind Marwan from the middle outward, he steps up in front of them,
           then the quote comes in line by line, the copper mark settles and the signature writes from left to right.
-          Wide screens hold the section while it plays; phones play it as the section scrolls up ── */
+          It plays on its own once the section comes into view ── */
     const ceo = $('[data-ceo]');
     if (ceo && OK && !RM) {
       const rects = $$('.ceo-emb rect', ceo), man = $('.ceo-man', ceo), q = $('.ceo-q', ceo);
@@ -199,12 +199,14 @@
       tl.fromTo(lines, { yPercent: 105 }, { yPercent: 0, duration: 0.45, ease: 'power3.out', stagger: 0.08 }, 0.45);
       tl.fromTo($('.ceo-more', ceo), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 0.85);
       tl.fromTo($('.ceo-by', ceo), { '--rule': 0 }, { '--rule': 1, duration: 0.3 }, 0.95);
-      tl.fromTo($('.ceo-sign', ceo), { clipPath: 'inset(-60% 100% -60% -12%)' }, { clipPath: 'inset(-60% -8% -60% -12%)', duration: 0.5, ease: 'power1.inOut' }, 1.0);
+      // hidden until it writes: the closed clip alone left the swash of the M showing in the left overhang
+      tl.fromTo($('.ceo-sign', ceo), { autoAlpha: 0, clipPath: 'inset(-60% 112% -60% -12%)' }, { autoAlpha: 1, duration: 0.01 }, 1.0)
+        .to($('.ceo-sign', ceo), { clipPath: 'inset(-60% -8% -60% -12%)', duration: 0.5, ease: 'power1.inOut' }, 1.0);
       tl.fromTo($('.ceo-who', ceo), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 1.35);
       // a breath of stillness at the end, so the finished section holds before it scrolls on
       tl.to({}, { duration: 0.25 });
-      if (WIDE.matches) ST.create({ trigger: ceo, start: 'top top', end: '+=110%', pin: true, scrub: 0.6, animation: tl, refreshPriority: 1 });
-      else ST.create({ trigger: ceo, start: 'top 75%', end: 'bottom 85%', scrub: 0.6, animation: tl });
+      // plays by itself once the section comes in, no scrolling needed to drive it
+      ST.create({ trigger: ceo, start: WIDE.matches ? 'top 55%' : 'top 75%', once: true, animation: tl });
     }
 
     /* ── horizontal scroll: a pinned row read left to right (vision and mission, the work strip) ── */
@@ -830,12 +832,116 @@
       Promise.all(rows.map((_, i) => route(i))).then(fit).catch(() => {}).finally(() => pick(0));
     };
 
+    /* ── forms location without a key: a quiet MapLibre map (OpenFreeMap tiles, OSRM routes), in the site's palette.
+       Picking a place glides the camera to frame its drive while the route draws out from FORMS. ── */
+    const mlLoad = () => window.maplibregl ? Promise.resolve() : (window.__mlP || (window.__mlP = new Promise((res, rej) => {
+      const css = d.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/vendor/maplibre-gl.css'; d.head.appendChild(css);
+      const sc = d.createElement('script'); sc.src = 'assets/vendor/maplibre-gl.js'; sc.async = true; sc.onload = res; sc.onerror = rej; d.head.appendChild(sc);
+    })));
+    // the positron style, quietened: no shops or house numbers, warm paper ground, soft water and parks
+    const mlTune = map => {
+      map.getStyle().layers.forEach(l => {
+        const id = l.id;
+        if (/poi|housenum|aeroway.*label|transit|rail|ferry|aerialway|oneway|building-3d/.test(id)) { map.setLayoutProperty(id, 'visibility', 'none'); return; }
+        try {
+          if (l.type === 'background') map.setPaintProperty(id, 'background-color', '#F3F0EA');
+          else if (l.type === 'fill' && /water/.test(id)) map.setPaintProperty(id, 'fill-color', '#DCE4E4');
+          else if (l.type === 'fill' && /park|wood|grass|landcover|landuse/.test(id)) map.setPaintProperty(id, 'fill-color', '#E9E7DD');
+          else if (l.type === 'fill' && /building/.test(id)) map.setPaintProperty(id, 'fill-color', '#EAE6DE');
+          else if (l.type === 'line' && /water/.test(id)) map.setPaintProperty(id, 'line-color', '#DCE4E4');
+          else if (l.type === 'symbol') { map.setPaintProperty(id, 'text-color', '#9A968E'); map.setPaintProperty(id, 'text-halo-color', '#F3F0EA'); }
+        } catch (e) {}
+      });
+    };
+    const mlMap = box => new Promise((resolve, reject) => {
+      const ml = window.maplibregl, rows = $$('.lm-row', box), tip = $('.lm-rtip', box), link = $('[data-lm-link]', box), ind = $('.lm-ind', box);
+      const C = [parseFloat(box.dataset.lng), parseFloat(box.dataset.lat)], live = OK && !RM;
+      const holder = d.createElement('div'); holder.className = 'lm-js lm-ml'; box.insertBefore(holder, box.firstChild);
+      const map = new ml.Map({ container: holder, style: 'https://tiles.openfreemap.org/styles/positron', center: C, zoom: 12.4,
+        attributionControl: { compact: true }, scrollZoom: false, pitchWithRotate: false, dragRotate: false, touchPitch: false, cooperativeGestures: false });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new ml.NavigationControl({ showCompass: false }), 'bottom-right');
+      const fail = setTimeout(() => reject(new Error('map timeout')), 12000);
+      map.on('error', e => { if (!map.loaded() && e && e.error && /style/i.test(String(e.error.message))) { clearTimeout(fail); reject(e.error); } });
+      map.on('load', () => {
+        clearTimeout(fail); mlTune(map);
+        const empty = { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } };
+        map.addSource('drive', { type: 'geojson', data: empty, lineMetrics: true });
+        map.addLayer({ id: 'drive-case', type: 'line', source: 'drive', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8 } });
+        map.addLayer({ id: 'drive', type: 'line', source: 'drive', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#244158', 'line-width': 4 } });
+        // markers: FORMS, the destination and the drive time
+        const mk = (inner, at, anchor = 'center', offset = [0, 0]) => { const w = d.createElement('div'); w.className = 'lm-ml-mk'; w.appendChild(inner); return new ml.Marker({ element: w, anchor, offset }).setLngLat(at).addTo(map); };
+        const site = d.createElement('div'); site.className = 'lm-mk lm-mk--site';
+        const logo = $('.fnav-logo'); site.innerHTML = '<i></i><b>' + (logo ? logo.outerHTML : 'FORMS') + '</b>';
+        mk(site, C);
+        const dot = d.createElement('div'); dot.className = 'lm-mk lm-mk--dest';
+        const dotMk = mk(dot, C); dot.style.opacity = 0;
+        tip.remove(); const tipMk = mk(tip, C);
+        // the point halfway along the drive by distance, not by count of points (which bunch up in the side streets)
+        const along = (path, f) => {
+          const seg = path.slice(1).map((p, k) => Math.hypot(p[0] - path[k][0], (p[1] - path[k][1]) * 1.15));
+          let left = seg.reduce((a, b) => a + b, 0) * f;
+          for (let k = 0; k < seg.length; k++) { if (left <= seg[k]) { const t = seg[k] ? left / seg[k] : 0; return [path[k][0] + (path[k + 1][0] - path[k][0]) * t, path[k][1] + (path[k + 1][1] - path[k][1]) * t]; } left -= seg[k]; }
+          return path[path.length - 1];
+        };
+        const cache = {};
+        const route = i => cache[i] || (cache[i] = fetch(`https://router.project-osrm.org/route/v1/driving/${C.join(',')};${rows[i].dataset.ll}?overview=full&geometries=geojson`)
+          .then(r => r.json()).then(j => { if (!j.routes || !j.routes[0]) throw new Error('no route'); return j.routes[0].geometry.coordinates; }));
+        let cur = -1, raf = 0;
+        const slide = () => { const r = rows[cur]; if (!ind || !r) return; ind.style.width = r.offsetWidth + 'px'; ind.style.translate = (r.offsetLeft + r.parentElement.offsetLeft) + 'px 0'; };
+        addEventListener('resize', slide);
+        const pad = () => { const w = holder.clientWidth, side = Math.min(170, Math.max(64, w * .14)); return { top: innerWidth > 900 ? 150 : 90, bottom: innerWidth > 900 ? 110 : 60, left: side, right: side }; };
+        const pick = i => {
+          if (i === cur) return;
+          cur = i; slide();
+          const sc = rows[i].closest('.lm-panel'); if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollTo({ left: rows[i].offsetLeft - (sc.clientWidth - rows[i].offsetWidth) / 2, behavior: live ? 'smooth' : 'auto' });
+          rows.forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+          tip.classList.remove('is-on'); dot.style.transition = 'opacity .3s'; dot.style.opacity = 0;
+          $('[data-lm-t]', tip).textContent = rows[i].dataset.min; $('[data-lm-k]', tip).textContent = rows[i].dataset.km;
+          link.href = `https://www.google.com/maps/dir/?api=1&origin=${C[1]},${C[0]}&destination=${encodeURIComponent(rows[i].dataset.dest)}&travelmode=driving`;
+          const dest = rows[i].dataset.ll.split(',').map(Number);
+          // the camera starts gliding at once, framing FORMS and the place; the route follows as soon as it arrives
+          const b = new ml.LngLatBounds(C, C); b.extend(dest);
+          map.fitBounds(b, { padding: pad(), duration: live ? 1600 : 0, essential: true, easing: t => 1 - Math.pow(1 - t, 3), maxZoom: 14.5 });
+          route(i).then(path => {
+            if (cur !== i) return;
+            const bb = new ml.LngLatBounds(C, C); path.forEach(p => bb.extend(p));
+            map.fitBounds(bb, { padding: pad(), duration: live ? 1400 : 0, essential: true, easing: t => 1 - Math.pow(1 - t, 3), maxZoom: 14.5 });
+            cancelAnimationFrame(raf);
+            const t0 = performance.now(), dur = live ? 1300 : 0, src = map.getSource('drive');
+            const step = now => {
+              if (cur !== i) return;
+              const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+              src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: path.slice(0, Math.max(2, Math.round(path.length * e))) } });
+              if (k < 1) raf = requestAnimationFrame(step);
+              else { dotMk.setLngLat(path[path.length - 1]); dot.style.opacity = 1; tipMk.setLngLat(along(path, .5)); tip.classList.add('is-on'); }
+            };
+            raf = requestAnimationFrame(step);
+          }).catch(() => { if (cur === i) { dotMk.setLngLat(dest); dot.style.opacity = 1; tipMk.setLngLat(dest); tip.classList.add('is-on'); } });
+        };
+        rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
+        rows.forEach((_, i) => route(i).catch(() => {}));
+        box.classList.add('is-js', 'is-ml');
+        resolve({ start: () => pick(0) });
+      });
+    });
+
     $$('[data-gmap]').forEach(box => {
       if (box.dataset.key) {
         // with a key the styled map takes over; without one, or if it fails to load, the embed below stays
         ST.create({ trigger: box, start: 'top bottom+=400', once: true, onEnter: () => gmapsLoad(box.dataset.key).then(() => gmapsJs(box)).catch(() => {}) });
         return;
       }
+      // without a key: the MapLibre map, which starts its first drive when the section is in view. The embed stays only if it fails.
+      if (OK) {
+        ST.create({ trigger: box, start: 'top bottom+=500', once: true, onEnter: () => mlLoad().then(() => mlMap(box)).then(m => {
+          ST.create({ trigger: box, start: 'top 65%', once: true, onEnter: m.start });
+        }).catch(() => { box.classList.remove('is-js', 'is-ml'); const h = $('.lm-ml', box); if (h) h.remove(); gEmbed(box); }) });
+        return;
+      }
+      gEmbed(box);
+    });
+    function gEmbed(box) {
       const rows = $$('.lm-row', box), tip = $('.lm-rtip', box), link = $('[data-lm-link]', box), ind = $('.lm-ind', box);
       const from = box.dataset.origin, enc = encodeURIComponent;
       // one frame per destination, all loaded once, so switching is a crossfade and never a reload
@@ -868,7 +974,7 @@
       rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
       // the routes load once the map is near, so the page does not fetch them on arrival
       if (OK) ST.create({ trigger: box, start: 'top bottom+=400', once: true, onEnter: () => pick(0) }); else pick(0);
-    });
+    }
 
     /* ── forms location: a Google-style map with glass landmarks; picking one draws its route and shows the drive.
        Plus and minus zoom the whole map (double-click zooms in where you click); zoomed in, it drags. Labels keep their size. ── */

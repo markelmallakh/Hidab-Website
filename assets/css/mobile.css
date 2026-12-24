@@ -232,6 +232,16 @@
   .faq-list{order:1;align-self:stretch;margin-block-start:8px;text-align:start}
   .faq-intro .cta{order:2;margin-block-start:12px}
 
+  /* location map: the four places sit in one row that swipes sideways, each tab at its full width */
+  .lm-panel.lm-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .lm-panel.lm-tabs::-webkit-scrollbar{display:none}
+  .lm-tabs .lm-row{flex:none}
+  .lm-tabs .lm-rows{width:max-content}
+  .lm-ml-mk .lm-rtip{gap:8px;padding:6px 11px 6px 6px;border-radius:10px}
+  .lm-ml-mk .lm-rtip b{font-size:17px}
+  .lm-ml-mk .lm-rtip span{font-size:12.5px}
+  .lm-ml-mk .lm-car{width:28px;height:28px;border-radius:7px}
+  .lm-ml-mk .lm-car svg{width:16px;height:16px}
   /* overflow found at 390: the FAQs side column and the Careers office photo */
   .fq{display:block}
   .fq-side{width:100%;margin-block-end:28px}
