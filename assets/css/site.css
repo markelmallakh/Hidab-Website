@@ -360,6 +360,8 @@ sup{font-size:.42em;font-weight:500;vertical-align:top;line-height:1;position:re
 .foot-links a,.foot-social a,.foot-c span,.foot-base a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .45s var(--ease)}
 @media (hover:hover) and (pointer:fine){.foot-links a:hover,.foot-social a:hover,.foot-c:hover span,.foot-base a:hover{background-size:100% 1px}}
 .foot-social a{display:inline-flex;align-items:center;gap:6px}
+.foot-tg,.foot-all{display:none}
+.foot-acc{display:contents}
 .foot-social svg{width:11px}
 /* the newsletter: no box, the heading on one line over a soft filled field */
 .foot-news{grid-column:1/span 5;display:grid;align-content:start;gap:16px;color:var(--on-dark)}

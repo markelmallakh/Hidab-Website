@@ -635,7 +635,7 @@
       // a block that arrives inside a moving card can start later, once the card has settled (data-figs-start);
       // scrolling back above it resets the count, so it rolls again every time it comes into view
       const tl = G.timeline({ scrollTrigger: { trigger: box, start: box.dataset.figsStart || 'top 85%', toggleActions: 'play none none reset' } });
-      tl.to(figs, { '--rule': 1, duration: 1.2, ease: 'power3.inOut', stagger: 0.12 }, 0);
+      tl.to(figs, { '--rule': 1, duration: 0.8, ease: 'power3.inOut', stagger: 0.08 }, 0);
       figs.forEach((f, i) => {
         const n = $('[data-count]', f), sup = $('sup', f);
         if (!n) return;
@@ -652,11 +652,11 @@
           for (let j = 0; j <= target; j++) html += `<span>${j}</span>`;
           col.innerHTML = html;
           n.appendChild(col);
-          tl.fromTo(col, { yPercent: 0 }, { yPercent: -100 * (loops * 10 + target) / (loops * 10 + target + 1), duration: 1.5 + k * 0.1, ease: 'power3.inOut' }, 0.1 + i * 0.1);
+          tl.fromTo(col, { yPercent: 0 }, { yPercent: -100 * (loops * 10 + target) / (loops * 10 + target + 1), duration: 0.85 + k * 0.05, ease: 'power3.out' }, 0.05 + i * 0.08);
           k++;
         });
         n.setAttribute('aria-label', finalText);
-        if (sup) tl.from(sup, { y: 10, autoAlpha: 0, duration: 0.8, ease: E }, 1.1 + i * 0.1);
+        if (sup) tl.from(sup, { y: 10, autoAlpha: 0, duration: 0.5, ease: E }, 0.55 + i * 0.08);
       });
     });
   }
@@ -1092,6 +1092,15 @@
     };
     fit();
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
+    // phones: Explore and Projects fold into rows that open on a tap
+    const PH = matchMedia('(max-width: 640px)');
+    $$('.foot-tg', f).forEach(b => {
+      const row = b.closest('.foot-row'), acc = $('.foot-acc', row);
+      const set = open => { row.classList.toggle('is-open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false'); acc.inert = PH.matches && !open; };
+      set(false);
+      b.addEventListener('click', () => { set(!row.classList.contains('is-open')); softRefresh(); });
+      PH.addEventListener('change', () => set(row.classList.contains('is-open')));
+    });
     // the Let's Talk tile owns the footer's top corner, so the header steps away once the footer reaches it
     const hdr = $('.hdr');
     if (hdr && ST) ST.create({ trigger: f, start: 'top 80px', end: 'bottom top', onToggle: self => hdr.classList.toggle('is-foot', self.isActive) });

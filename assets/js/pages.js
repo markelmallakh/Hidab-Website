@@ -9,6 +9,26 @@
   HIDAB.page(k => {
     const { G, ST, OK, RM, FINE, E, $, $$, d, H, scrollToEl, softRefresh, windowTimeline, stopScroll } = k;
     const after = [];
+    // phones: popups, annotations and side drawers rise from the bottom edge as sheets
+    const SHEET_Q = matchMedia('(max-width: 640px)');
+    const SHEET = () => SHEET_Q.matches;
+    // a sheet follows the thumb down and closes past ~110px; while its content is scrolled, the drag scrolls it instead
+    const sheetDrag = (pane, scroller, close) => {
+      let y0 = null, dy = 0, drag = false;
+      pane.addEventListener('touchstart', e => { if (!SHEET()) return; y0 = e.touches[0].clientY; dy = 0; drag = false; }, { passive: true });
+      pane.addEventListener('touchmove', e => {
+        if (y0 === null) return;
+        dy = e.touches[0].clientY - y0;
+        if (!drag && dy > 6 && (!scroller || scroller.scrollTop <= 0)) drag = true;
+        if (drag) { if (e.cancelable) e.preventDefault(); if (OK) G.set(pane, { y: Math.max(0, dy) }); }
+      }, { passive: false });
+      const end = () => {
+        if (y0 === null) return; y0 = null;
+        if (!drag) return; drag = false;
+        if (dy > 110) close(); else if (OK) G.to(pane, { y: 0, duration: 0.35, ease: 'power3.out' });
+      };
+      pane.addEventListener('touchend', end); pane.addEventListener('touchcancel', end);
+    };
     const toast = msg => {
       let t = $('.toast');
       if (!t) { t = d.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); d.body.appendChild(t); }
@@ -607,12 +627,22 @@
         if (i < 0) {
           pins.forEach(p => p.setAttribute('aria-pressed', false));
           card.classList.remove('is-open');
+          if (card.classList.contains('mp-sheet') && OK) G.set(card, { clearProps: 'y' });
           return;
         }
         cur = -1; pick(i);
         // the tooltip opens above its point (CSS pops it in, so its translate stays put)
         card.classList.remove('is-open'); void card.offsetWidth; card.classList.add('is-open');
       };
+      // phones: the tooltip is a bottom sheet on the page, with a close key; a tap anywhere else closes it
+      if (SHEET()) {
+        card.classList.add('mp-sheet'); d.body.appendChild(card);
+        const x = d.createElement('button'); x.type = 'button'; x.className = 'mp-sheet-x'; x.setAttribute('aria-label', 'Close');
+        x.addEventListener('click', e => { e.stopPropagation(); show(-1); });
+        card.prepend(x);
+        d.addEventListener('click', e => { if (open > -1 && !card.contains(e.target) && !box.contains(e.target)) show(-1); });
+        sheetDrag(card, null, () => show(-1));
+      }
       pins.forEach((p, i) => p.addEventListener('click', e => { e.stopPropagation(); show(i); }));
       box.addEventListener('click', e => { if (open > -1 && !card.contains(e.target)) show(-1); });
       addEventListener('keydown', e => { if (e.key === 'Escape' && open > -1) show(-1); });
@@ -645,12 +675,31 @@
       G.set(pins, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
       const lit = G.timeline({ paused: true }).to(pins, { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'back.out(2.2)', stagger: 0.09 });
       let on = false;
-      const VID = 0.78; // share of the stuck scroll that plays the clip; the rest holds on the top view
+      const VID = SHEET() ? 0.72 : 0.78; // share of the stuck scroll that plays the clip; the rest holds on the top view
+      // phones: the wide shot cannot show the whole site on a tall screen, so as the drone comes over the top
+      // it turns a quarter, like a drone yawing on its way down, and the masterplan ends upright, filling the screen.
+      // The frame is sized every step so the screen stays covered through the turn; the points keep their size.
+      const plan = $('.mp-plan', box);
+      const sm = k => k * k * (3 - 2 * k);
+      const turn = prog => {
+        if (!SHEET()) { ['--mp-r', '--mp-s', '--mp-k'].forEach(v => plan.style.removeProperty(v)); return; }
+        const clip = Math.min(1, prog / VID);
+        const k = sm(Math.max(0, Math.min(1, (clip - 0.5) / 0.5)));
+        const th = k * Math.PI / 2, hw = box.clientWidth / 2, hh = box.clientHeight / 2;
+        const c = Math.cos(th), s = Math.sin(th);
+        const u = hw * c + hh * s, v = hw * s + hh * c;
+        const W = Math.max(2 * u, 2 * v * 16 / 9) + 2, sc = W / (plan.offsetWidth || W);
+        plan.style.setProperty('--mp-r', (k * 90).toFixed(2) + 'deg');
+        plan.style.setProperty('--mp-s', sc.toFixed(4));
+        plan.style.setProperty('--mp-k', (1 / sc).toFixed(4));
+      };
+      turn(0);
       ST.create({
         trigger: track, start: 'top 75%', end: () => '+=' + (track.offsetHeight - box.offsetHeight + innerHeight * 0.75 - (parseFloat(getComputedStyle(box).top) || 0)),
         invalidateOnRefresh: true,
+        onLeave: () => show(-1),
         onUpdate: st => {
-          want = Math.min(1, st.progress / VID); ask();
+          want = Math.min(1, st.progress / VID); ask(); turn(st.progress);
           const now = st.progress >= VID - 0.01;
           if (now !== on) { on = now; box.classList.toggle('is-live', on); if (on) lit.play(); else { show(-1); lit.reverse(); } }
         }
@@ -665,6 +714,19 @@
       const rows = $$('.fac-r', list), ang = innerWidth < 900 ? -2 : -3.4;
       // each row sits above the one after it, so the next row slides out from behind it
       rows.forEach((row, i) => { row.style.zIndex = rows.length - i; });
+      // phones: the list is taller than the screen, so each row gets its own unfold while it climbs the screen,
+      // starting deeper behind the row above and tilted further, so the move reads clearly under the thumb
+      if (SHEET()) {
+        rows.forEach((row, i) => {
+          if (!i) return;
+          const at = f => () => 'top+=' + row.offsetTop + ' ' + f;
+          const st = { trigger: list, start: at('98%'), end: at('58%'), scrub: 0.5, invalidateOnRefresh: true };
+          G.timeline({ defaults: { ease: 'none' }, scrollTrigger: st })
+            .fromTo(row, { yPercent: -82, rotate: -7, transformOrigin: '100% 0%' }, { yPercent: 0, rotate: 0 }, 0)
+            .fromTo($('.fac-sh', row), { opacity: 0.85 }, { opacity: 0 }, 0);
+        });
+        return;
+      }
       const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: list, start: 'top 85%', end: 'top 45%', scrub: 0.5, invalidateOnRefresh: true } });
       rows.forEach((row, i) => {
         if (!i) return;
@@ -691,9 +753,10 @@
       let opener = null;
       const close = () => {
         if (!dlg.open) return;
-        if (OK && !RM) G.to(pane, { xPercent: 100, duration: 0.6, ease: 'power3.in', onComplete: () => dlg.close() });
+        if (OK && !RM) G.to(pane, SHEET() ? { yPercent: 100, duration: 0.45, ease: 'power3.in', onComplete: () => dlg.close() } : { xPercent: 100, duration: 0.6, ease: 'power3.in', onComplete: () => dlg.close() });
         else dlg.close();
       };
+      sheetDrag(pane, $('.drawer-body', dlg), close);
       // the page's smooth scroll pauses while a drawer is open and would still swallow the wheel; this lets the drawer scroll natively
       dlg.setAttribute('data-lenis-prevent', '');
       dlg._open = btn => {
@@ -701,8 +764,13 @@
         dlg.showModal(); stopScroll(true);
         $('.drawer-body', dlg).scrollTop = 0;
         if (OK && !RM) {
-          G.fromTo(pane, { xPercent: 100 }, { xPercent: 0, duration: 0.9, ease: E });
-          G.from($$('.drawer-body > *', dlg), { x: 40, autoAlpha: 0, duration: 0.8, ease: E, stagger: 0.05, delay: 0.2 });
+          if (SHEET()) {
+            G.fromTo(pane, { yPercent: 100, y: 0 }, { yPercent: 0, duration: 0.7, ease: 'power3.out' });
+            G.from($$('.drawer-body > *', dlg), { y: 24, autoAlpha: 0, duration: 0.7, ease: E, stagger: 0.04, delay: 0.15 });
+          } else {
+            G.fromTo(pane, { xPercent: 100 }, { xPercent: 0, duration: 0.9, ease: E });
+            G.from($$('.drawer-body > *', dlg), { x: 40, autoAlpha: 0, duration: 0.8, ease: E, stagger: 0.05, delay: 0.2 });
+          }
         }
       };
       dlg.addEventListener('close', () => { stopScroll(false); if (OK) G.set(pane, { clearProps: 'transform' }); if (opener) opener.focus({ preventScroll: true }); });
@@ -1362,10 +1430,20 @@
         dlg.showModal(); stopScroll(true);
         // the popup itself takes focus, so the close key is not ringed on open; Tab still reaches it
         dlg.tabIndex = -1; dlg.focus({ preventScroll: true });
-        if (OK && !RM) G.fromTo($('.bio-in', dlg), { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E });
+        if (OK && !RM) {
+          if (SHEET()) G.fromTo(dlg, { yPercent: 100, y: 0 }, { yPercent: 0, duration: 0.7, ease: 'power3.out' });
+          else G.fromTo($('.bio-in', dlg), { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E });
+        }
       });
-      $('[data-bio-close]', dlg).addEventListener('click', () => dlg.close());
-      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+      const shut = () => {
+        if (!dlg.open) return;
+        if (OK && !RM && SHEET()) G.to(dlg, { yPercent: 100, duration: 0.45, ease: 'power3.in', onComplete: () => { dlg.close(); G.set(dlg, { clearProps: 'transform' }); } });
+        else dlg.close();
+      };
+      sheetDrag(dlg, dlg, shut);
+      dlg.addEventListener('cancel', e => { if (SHEET()) { e.preventDefault(); shut(); } });
+      $('[data-bio-close]', dlg).addEventListener('click', shut);
+      dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
       dlg.addEventListener('close', () => { stopScroll(false); btn.focus({ preventScroll: true }); });
     });
 
