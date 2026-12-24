@@ -147,9 +147,9 @@
   function hxSettle() {
     const imgs = $$('img').filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width; });
     const decode = Promise.all(imgs.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {})));
-    const idle = new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 450 }) : setTimeout(r, 120)));
+    const idle = new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 120)));
     const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return Promise.race([Promise.all([decode, idle]), new Promise(r => setTimeout(r, 700))]).then(frames);
+    return Promise.race([Promise.all([decode, idle]), new Promise(r => setTimeout(r, 400))]).then(frames);
   }
   // arriving: the H stands whole; its centre bar clears onto the new page while the camera walks into it
   function arrive() {
@@ -168,12 +168,12 @@
       let done = false;
       const finish = () => { if (!done) { done = true; res(); } };
       hxRun(G.timeline({ onUpdate: draw, onComplete: () => { hx.classList.remove('is-on', 'is-live'); finish(); } })
-        .to(o, { p: 1, duration: 1.55, ease: 'power3.inOut' }, 0.1)
-        .to(o, { v: 0, duration: 0.6, ease: 'power2.inOut' }, 0.55)
-        .add(finish, 1.25));
+        .to(o, { p: 1, duration: 1.0, ease: 'power3.inOut' }, 0.05)
+        .to(o, { v: 0, duration: 0.42, ease: 'power2.inOut' }, 0.22)
+        .add(finish, 0.8));
     }));
   }
-  // leaving: the camera pulls out of this page's centre bar; the bar turns bone before the H comes to rest
+  // leaving: the camera pulls out of this page's bar with the page still showing through it; the bar folds shut at the very end
   function leave(url) {
     const bar = barFor(H.dataset.page);
     try { sessionStorage.setItem('hidab-nav', '1'); sessionStorage.setItem('hidab-from-bar', bar); } catch (err) {}
@@ -185,9 +185,9 @@
     draw();
     hx.classList.add('is-on', 'is-live');
     hxRun(G.timeline({ onUpdate: draw, onComplete: () => { location.href = url; } })
-      .to(o, { p: 0, duration: 1.2, ease: 'power3.inOut' }, 0)
-      .to(o, { v: 1, duration: 0.5, ease: 'power2.inOut' }, 0.3)
-      .to({}, { duration: 0.12 }));
+      .to(o, { p: 0, duration: 0.75, ease: 'power3.inOut' }, 0)
+      .to(o, { v: 1, duration: 0.22, ease: 'power2.inOut' }, 0.66)
+      .to({}, { duration: 0.06 }));
   }
   d.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
