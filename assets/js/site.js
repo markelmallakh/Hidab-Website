@@ -44,6 +44,14 @@
   if (OK) {
     G.registerPlugin(ST, ...[window.SplitText, window.Flip, window.Draggable, window.InertiaPlugin].filter(Boolean));
     ST.config({ ignoreMobileResize: true });
+    /* pinned sections keep the width they were measured at; when the page width changes without a window
+       resize (a scrollbar appearing or going away), measure again so nothing is left a strip short */
+    let pageW = H.clientWidth, pageT = 0;
+    new ResizeObserver(() => {
+      if (H.clientWidth === pageW) return;
+      pageW = H.clientWidth;
+      clearTimeout(pageT); pageT = setTimeout(() => ST.refresh(), 120);
+    }).observe(H);
     if (!RM && window.Lenis) {
       lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
       lenis.on('scroll', ST.update);
@@ -556,10 +564,12 @@
     frame.dataset.hdrTone = 'dark';
     tl.to($$('.hero-kicker, .hero-side, .hero-foot', hero), { autoAlpha: 0, y: -28, duration: 0.16, ease: 'power2.in', stagger: 0.02 }, 0)
       .to('[data-hero-media] video', { scale: 1.14, duration: 1 }, 0)
-      .fromTo(title, { scale: 1 }, { scale: () => get().s, transformOrigin: () => get().o, duration: 0.9, ease: 'power4.in', immediateRender: false }, 0.06)
-      .to(title, { color: bone, duration: 0.12 }, 0.82)
-      .to(frame, { backgroundColor: bone, duration: 0.03 }, 0.95)
-      .to($$('[data-hero-media], .hero-shade', hero), { autoAlpha: 0, duration: 0.03 }, 0.95);
+    // phones: the letters finish growing first, so their white covers the whole screen before it warms to the page ground
+    const PH = matchMedia('(max-width:640px)').matches;
+    tl.fromTo(title, { scale: 1 }, { scale: () => get().s * (PH ? 1.25 : 1), transformOrigin: () => get().o, duration: PH ? 0.72 : 0.9, ease: PH ? 'power3.in' : 'power4.in', immediateRender: false }, 0.06)
+      .to(title, { color: bone, duration: PH ? 0.1 : 0.12 }, PH ? 0.8 : 0.82)
+      .to(frame, { backgroundColor: bone, duration: 0.03 }, PH ? 0.9 : 0.95)
+      .to($$('[data-hero-media], .hero-shade', hero), { autoAlpha: 0, duration: 0.03 }, PH ? 0.9 : 0.95);
   }
 
   /* ── shared reveals ── */
@@ -884,8 +894,10 @@
           const ph = $('.pc-ph', c), img = $('img', ph), right = i % 2 === 1;
           // an odd count ends on one wide photo with no neighbour, so it only rounds its corners
           const wide = i === cards.length - 1 && cards.length % 2 === 1;
+          // phones round the photos less, so the small cards keep the crisp corners the desktop shows
+          const rr = matchMedia('(max-width:640px)').matches ? 2 : 4;
           tweens.push(G.fromTo(ph, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }, {
-            clipPath: wide ? 'inset(0px 0px 0px 0px round 4px)' : right ? 'inset(0px 0px 0px 4px round 4px)' : 'inset(0px 4px 0px 0px round 4px)', ease: 'power2.inOut',
+            clipPath: wide ? `inset(0px 0px 0px 0px round ${rr}px)` : right ? `inset(0px 0px 0px 4px round ${rr}px)` : `inset(0px 4px 0px 0px round ${rr}px)`, ease: 'power2.inOut',
             scrollTrigger: { trigger: c, start: 'top bottom', end: 'top 45%', scrub: 0.6 }
           }));
           if (img) tweens.push(G.fromTo(img, { scale: 1.08, yPercent: -3 }, { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: 0.7 } }));
