@@ -296,11 +296,12 @@ sup{font-size:.42em;font-weight:500;vertical-align:top;line-height:1;position:re
 .hx.is-live .hx-static{display:none}
 .hx-ink{fill:var(--ink)}
 .hx-bar,.hx-fill{fill:var(--bone)}
-/* first visit intro: the emblem stands on ink, then travels to the logo */
+/* first visit on Home: the whole HIDAB logo builds large in ink on the page ground, turns white as the film
+   shows through behind it, then travels up into the header logo */
 .intro{display:none}
-.is-intro .intro{display:grid;place-items:center;position:fixed;inset:0;z-index:240;background:var(--ink);color:var(--bone)}
-.intro-mark{width:clamp(84px,9vw,128px)}
-.intro-mark .emb{width:100%;height:auto;overflow:visible}
+.is-intro .intro{display:grid;place-items:center;position:fixed;inset:0;z-index:240;background:var(--bone);color:var(--ink)}
+.intro-mark{width:clamp(240px,40vw,680px)}
+.intro-mark .logo{display:block;width:100%;height:auto;overflow:hidden}
 
 /* cursor badge (View, Drag) */
 .cursor{position:fixed;inset-block-start:0;inset-inline-start:0;z-index:150;pointer-events:none;width:0;height:0}

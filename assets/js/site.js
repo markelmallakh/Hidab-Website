@@ -402,28 +402,56 @@
     d.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
   }
 
-  /* ── first visit on Home: the emblem stands on ink, then travels into the header logo ── */
-  function intro() {
+  /* ── first visit on Home: the HIDAB logo builds large in ink on the page ground (bars rise, letters climb out
+        of their line); once the film is playing the ground clears and the logo turns white over it, then it travels
+        up into the header logo, and the hero and the rest of the header make their entrance ── */
+  function intro(playHero) {
     const box = $('.intro');
     if (!box || !H.classList.contains('is-intro') || !OK) { if (box) box.remove(); H.classList.remove('is-intro'); return Promise.resolve(false); }
     try { sessionStorage.setItem('hidab-seen', '1'); } catch (e) {}
     return new Promise(res => {
-      const mark = $('.intro-mark', box), rects = $$('rect', mark);
-      const logo = $('.hdr-logo .logo');
+      const mark = $('.intro-mark', box), svgEl = $('svg', mark);
+      const logo = $('.hdr-logo .logo'), logoLink = $('.hdr-logo');
+      const rest = $$('.hdr-nav, .hdr-tools', hdr);
+      const vb = svgEl.viewBox.baseVal;
+      // the emblem is the first 337 units of the logo; everything to the right of it is the wordmark
+      const parts = $$('path', svgEl).map(p => ({ p, b: p.getBBox() }));
+      const bars = parts.filter(o => o.b.x < 340).map(o => o.p);
+      const letters = parts.filter(o => o.b.x >= 340).sort((a, b) => a.b.x - b.b.x).map(o => o.p);
       stopScroll(true);
-      G.set(hdr, { autoAlpha: 0 });
-      G.set(rects, { scaleY: 0, transformOrigin: '50% 100%' });
-      const tl = G.timeline({ onComplete: () => { box.remove(); H.classList.remove('is-intro'); stopScroll(false); res(true); } });
-      tl.to(rects, { scaleY: 1, duration: 0.9, ease: 'power3.out', stagger: { each: 0.035, from: 'edges' } }, 0.2)
-        .add(() => {
-          const r = logo.getBoundingClientRect(), m = mark.getBoundingClientRect();
-          const vb = logo.viewBox.baseVal, ew = r.width * (337 / vb.width);
-          const s = ew / m.width;
-          tl.to(mark, { x: r.left + ew / 2 - (m.left + m.width / 2), y: r.top + r.height / 2 - (m.top + m.height / 2), scale: s, duration: 1.1, ease: 'power3.inOut' }, '+=0.15')
-            .to(box, { backgroundColor: 'rgba(23,23,24,0)', duration: 0.9, ease: 'power2.inOut' }, '<0.35')
-            .to(hdr, { autoAlpha: 1, duration: 0.5 }, '>-0.15')
-            .to(mark, { autoAlpha: 0, duration: 0.3 }, '<0.2');
-        }, '+=0.25');
+      G.set(hdr, { autoAlpha: 1 });
+      G.set(logoLink, { autoAlpha: 0 });
+      G.set(rest, { autoAlpha: 0, y: -12 });
+      G.set(bars, { scaleY: 0, transformOrigin: '50% 100%' });
+      G.set(letters, { y: vb.height * 1.05 });
+      // the film: wait for it to play (or for its poster, if it is slow), so the logo turns white over moving footage
+      const vid = $('.hero-video');
+      const playing = new Promise(r => {
+        if (!vid || (vid.readyState >= 3 && !vid.paused)) return r();
+        vid.addEventListener('playing', r, { once: true });
+        vid.addEventListener('canplay', () => { const p = vid.play && vid.play(); if (p && p.catch) p.catch(() => {}); }, { once: true });
+        setTimeout(r, 2600);
+      });
+      const build = G.timeline();
+      build.to(bars, { scaleY: 1, duration: 0.9, ease: 'power3.out', stagger: { each: 0.03, from: 'edges' } }, 0.15)
+        .to(letters, { y: 0, duration: 1, ease: 'power3.out', stagger: 0.06 }, 0.4);
+      Promise.all([new Promise(r => build.eventCallback('onComplete', r)), playing]).then(() => {
+        const tl = G.timeline({ onComplete: () => { box.remove(); H.classList.remove('is-intro'); stopScroll(false); res(true); } });
+        // the ground clears onto the film; the logo turns white with it
+        tl.to(box, { backgroundColor: 'rgba(246,245,241,0)', duration: 0.9, ease: 'power2.inOut' }, 0)
+          .to(mark, { color: '#ffffff', duration: 0.9, ease: 'power2.inOut' }, 0);
+        // the film opens out to fill the screen while the logo turns white; only then does the logo leave
+        if (playHero && playHero.openFrame) tl.add(playHero.openFrame(1.5), 0.1);
+        tl.add(() => {
+            const r = logo.getBoundingClientRect(), m = mark.getBoundingClientRect();
+            const fly = G.timeline();
+            fly.to(mark, { x: r.left + r.width / 2 - (m.left + m.width / 2), y: r.top + r.height / 2 - (m.top + m.height / 2), scale: r.width / m.width, duration: 1.15, ease: 'power3.inOut' }, 0)
+              .add(() => { if (playHero) playHero(0); }, 0.1)
+              .add(() => { G.set(logoLink, { autoAlpha: 1 }); G.set(mark, { autoAlpha: 0 }); }, 1.15)
+              .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, ease: E, stagger: 0.08, clearProps: 'opacity,visibility,transform' }, 1.1);
+            tl.add(fly, 1.75);
+          }, 1.75);
+      });
     });
   }
 
@@ -439,9 +467,15 @@
     const split = window.SplitText ? new SplitText(title, { type: 'chars,words', mask: 'words', wordsClass: 'hw' }) : null;
     // built paused, before the intro or the page transition opens, so every piece already waits at its start
     const tl = G.timeline({ paused: true });
-    tl.fromTo(frame, { clipPath: 'inset(6% 5% 6% 5% round 32px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1.8, ease: 'expo.inOut', immediateRender: true, clearProps: 'clipPath', onUpdate: () => hdr && hdr.hdrQueue && hdr.hdrQueue(), onComplete: () => hdr && hdr.hdrQueue && hdr.hdrQueue() }, 0)
-      .fromTo('[data-hero-media]', { scale: 1.3 }, { scale: 1, duration: 2.6, ease: E, immediateRender: true }, 0)
-      .fromTo(split ? split.chars : title, { yPercent: 150 }, { yPercent: 0, duration: 1.3, ease: E, stagger: 0.035, immediateRender: true, onComplete: () => split && split.revert() }, 0.75)
+    // the window opening onto the film; with the intro on, the intro runs it itself, so the film fills the screen
+    // before the logo leaves for the header
+    const introOn = H.classList.contains('is-intro');
+    const openFrame = dur => G.timeline()
+      .fromTo(frame, { clipPath: 'inset(6% 5% 6% 5% round 32px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: dur, ease: 'expo.inOut', immediateRender: true, clearProps: 'clipPath', onUpdate: () => hdr && hdr.hdrQueue && hdr.hdrQueue(), onComplete: () => hdr && hdr.hdrQueue && hdr.hdrQueue() }, 0)
+      .fromTo('[data-hero-media]', { scale: 1.3 }, { scale: 1, duration: 2.6, ease: E, immediateRender: true }, 0);
+    if (introOn) { G.set(frame, { clipPath: 'inset(6% 5% 6% 5% round 32px)' }); G.set('[data-hero-media]', { scale: 1.3 }); }
+    else tl.add(openFrame(1.8), 0);
+    tl.fromTo(split ? split.chars : title, { yPercent: 150 }, { yPercent: 0, duration: 1.3, ease: E, stagger: 0.035, immediateRender: true, onComplete: () => split && split.revert() }, 0.75)
       .fromTo('[data-hero-line]', { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E, immediateRender: true }, 0.7)
       .fromTo('[data-hero-meta] > *', { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, ease: E, stagger: 0.1, immediateRender: true }, 1.05)
       .fromTo('[data-hero-card]', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ease: E, immediateRender: true }, 1.2)
@@ -450,7 +484,9 @@
     if (hdr && !H.classList.contains('is-intro')) tl.fromTo(hdr, { autoAlpha: 0, y: -12 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: E, immediateRender: true, clearProps: 'opacity,visibility,transform' }, 1.6);
     // the film drifts slower than the page and grows a little; the words lift and fade as the hero leaves
     heroZoom(hero, frame, title);
-    return delay => G.delayedCall(delay, () => tl.play());
+    const play = delay => G.delayedCall(delay, () => tl.play());
+    if (introOn) play.openFrame = openFrame;
+    return play;
   }
 
   /* ── home hero on scroll: the hero holds while "Raising Grounds." grows into one of its own letter stems,
@@ -1154,9 +1190,9 @@
       if (lenis) lenis.scrollTo(Math.max(0, y), { immediate: true, force: true }); else scrollTo(0, Math.max(0, y));
       if (OK) ST.update();
     }
-    const fromIntro = await intro();
+    const fromIntro = await intro(playHero);
     await arrive();
-    if (playHero) playHero(fromIntro ? 0 : 0.15);
+    if (playHero && !fromIntro) playHero(0.15);
     after.forEach(f => { try { f(); } catch (err) { console.error(err); } });
     if (OK) {
       // a late refresh must never land while the H is still opening
