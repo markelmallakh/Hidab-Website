@@ -43,14 +43,18 @@
   let lenis = null;
   if (OK) {
     G.registerPlugin(ST, ...[window.SplitText, window.Flip, window.Draggable, window.InertiaPlugin].filter(Boolean));
-    ST.config({ ignoreMobileResize: true });
+    // no automatic refresh on the window's load event: it landed while the H was opening and froze it for a beat.
+    // The page refreshes itself after the H has opened (see the end of boot)
+    ST.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,resize' });
     /* pinned sections keep the width they were measured at; when the page width changes without a window
        resize (a scrollbar appearing or going away), measure again so nothing is left a strip short */
     let pageW = H.clientWidth, pageT = 0;
     new ResizeObserver(() => {
       if (H.clientWidth === pageW) return;
       pageW = H.clientWidth;
-      clearTimeout(pageT); pageT = setTimeout(() => ST.refresh(), 120);
+      // never while the page-switch H is on screen: wait for it to finish, then measure
+      const go = () => (d.querySelector('.hx.is-live') || H.classList.contains('is-arriving')) ? (pageT = setTimeout(go, 200)) : ST.refresh();
+      clearTimeout(pageT); pageT = setTimeout(go, 120);
     }).observe(H);
     if (!RM && window.Lenis) {
       lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
@@ -157,7 +161,9 @@
     const decode = Promise.all(imgs.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {})));
     const idle = new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 120)));
     const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return Promise.race([Promise.all([decode, idle]), new Promise(r => setTimeout(r, 400))]).then(frames);
+    // and the window load, so late images and their decoding land while the H is still, not while it moves
+    const loaded = d.readyState === 'complete' ? Promise.resolve() : new Promise(r => addEventListener('load', r, { once: true }));
+    return Promise.race([Promise.all([decode, idle, loaded]), new Promise(r => setTimeout(r, 600))]).then(frames);
   }
   // arriving: the H stands whole; its centre bar clears onto the new page while the camera walks into it
   function arrive() {
