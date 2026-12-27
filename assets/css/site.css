@@ -242,7 +242,11 @@ sup{font-size:.42em;font-weight:500;vertical-align:top;line-height:1;position:re
 .hdr-tools{display:flex;align-items:center;gap:8px}
 .hdr-lang{display:grid;place-items:center;min-width:46px;height:46px;padding-inline:12px;border-radius:999px;font-family:"Alexandria",sans-serif;font-size:14px;font-weight:500;letter-spacing:0;transition:background .35s var(--ease)}
 .lang-ar{font-family:"Alexandria",sans-serif;letter-spacing:0}
-@media (hover:hover) and (pointer:fine){.hdr-lang:hover{background:var(--hdr-soft)}}
+/* the Arabic switch and the hotline share the nav tabs' hover: one soft pill that slides between them */
+.hdr-tools{position:relative}
+.hdr-lang,.hdr-tel{position:relative;z-index:1}
+.hdr-tools-ind{position:absolute;inset-inline-start:0;inset-block-start:var(--y,0px);width:var(--w,0px);height:var(--h,0px);translate:var(--x,0px) 0;border-radius:12px;background:var(--hdr-soft);opacity:var(--o,0);pointer-events:none;transition:translate .55s var(--ease),width .55s var(--ease),opacity .35s var(--ease),background .45s var(--ease)}
+@media (min-width:1081px){.hdr-tools .hdr-lang,.hdr-tools .hdr-tel{height:38px;padding-inline:16px;border-radius:12px}}
 /* the hotline in the header: a solid phone on its own, close to the number (elsewhere it sits in a copper disc) */
 .hdr-tel{display:inline-flex;align-items:center;gap:7px;height:46px;padding-inline:8px;border-radius:999px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;transition:background .35s var(--ease)}
 .hdr-tel .hdr-tel-i{width:auto;height:auto;background:none;color:inherit}
@@ -597,7 +601,7 @@ fieldset legend{padding:0;margin-block-end:12px}
 /* the text sits a little inside its photo; the inner side adds the 4px the photo trims for the seam */
 .proj-home:not([data-pcount="1"]) .pc:nth-child(odd) .pc-row{padding-inline:clamp(10px,1vw,14px) calc(4px + clamp(10px,1vw,14px))}
 .proj-home:not([data-pcount="1"]) .pc:nth-child(even) .pc-row{padding-inline:calc(4px + clamp(10px,1vw,14px)) clamp(10px,1vw,14px)}
-.proj-home:not([data-pcount="1"]) :is(.tag,.pc-d,.pc-go){display:none}
+.proj-home:not([data-pcount="1"]) :is(.tag,.pc-d){display:none}
 /* an odd count: the last project closes the list as one wide photo across both columns */
 .proj-home:not([data-pcount="1"]) .pc:last-child:nth-child(odd){grid-column:1/-1}
 .proj-home:not([data-pcount="1"]) .pc:last-child:nth-child(odd) .pc-ph{aspect-ratio:2/1}
@@ -633,9 +637,6 @@ fieldset legend{padding:0;margin-block-end:12px}
 .pc{flex:none;width:clamp(280px,40vw,600px);display:grid;align-content:start;gap:18px;user-select:none;-webkit-user-drag:none}
 .pc img{-webkit-user-drag:none;pointer-events:none}
 .pc-ph{position:relative;aspect-ratio:4/3;display:block}
-.pc-go{position:absolute;inset-block-start:14px;inset-inline-end:14px;z-index:2;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;--g-tint:rgba(255,255,255,.14);color:#fff;transition:scale .5s var(--ease),rotate .5s var(--ease)}
-.pc-go svg{width:16px}
-.pc-ph:focus-visible .pc-go{scale:1.08;rotate:45deg}@media (hover:hover) and (pointer:fine){a.pc:hover .pc-go,.pc-ph:hover .pc-go{scale:1.08;rotate:45deg}}
 .pc-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-inline:4px}
 .pc-t{display:grid;gap:6px}
 .pc-t .h3{transition:color .35s var(--ease)}

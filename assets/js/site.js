@@ -159,13 +159,15 @@
   function hxSettle() {
     const imgs = $$('img').filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width; });
     const decode = Promise.all(imgs.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {})));
-    const idle = new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 120)));
+    const idle = new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 160 }) : setTimeout(r, 80)));
     const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     // and the window load, so late images and their decoding land while the H is still, not while it moves
     const loaded = d.readyState === 'complete' ? Promise.resolve() : new Promise(r => addEventListener('load', r, { once: true }));
-    return Promise.race([Promise.all([decode, idle, loaded]), new Promise(r => setTimeout(r, 600))]).then(frames);
+    return Promise.race([Promise.all([decode, idle, loaded]), new Promise(r => setTimeout(r, 220))]).then(frames);
   }
-  // arriving: the H stands whole; its centre bar clears onto the new page while the camera walks into it
+  // the page behind the mask moves against the camera, so the bar reads as a window onto a page with depth
+  const hxPage = () => { const m = $('#main'); if (m) G.set(m, { transformOrigin: `50% ${scrollY + innerHeight / 2}px` }); return m; };
+  // arriving: the H stands whole; its bar clears onto the new page while the camera walks into it
   function arrive() {
     try { sessionStorage.removeItem('hidab-nav'); } catch (e) {}
     if (!H.classList.contains('is-arriving')) return Promise.resolve();
@@ -181,10 +183,13 @@
       H.classList.remove('is-arriving');
       let done = false;
       const finish = () => { if (!done) { done = true; res(); } };
-      hxRun(G.timeline({ onUpdate: draw, onComplete: () => { hx.classList.remove('is-on', 'is-live'); finish(); } })
-        .to(o, { p: 1, duration: 1.0, ease: 'power3.inOut' }, 0.05)
-        .to(o, { v: 0, duration: 0.42, ease: 'power2.inOut' }, 0.22)
-        .add(finish, 0.8));
+      const page = hxPage();
+      const tl = G.timeline({ onUpdate: draw, onComplete: () => { hx.classList.remove('is-on', 'is-live'); finish(); } })
+        .to(o, { v: 0, duration: 0.26, ease: 'power3.out' }, 0)
+        .to(o, { p: 1, duration: 0.68, ease: 'expo.inOut' }, 0.04)
+        .add(finish, 0.52);
+      if (page) tl.fromTo(page, { scale: 1.14 }, { scale: 1, duration: 0.72, ease: 'expo.out', clearProps: 'transform,transformOrigin' }, 0.04);
+      hxRun(tl);
     }));
   }
   // leaving: the camera pulls out of this page's bar with the page still showing through it; the bar folds shut at the very end
@@ -204,10 +209,13 @@
     const draw = () => hxDraw(o.p, bar, o.v, view);
     draw();
     hx.classList.add('is-on', 'is-live');
-    hxRun(G.timeline({ onUpdate: draw, onComplete: () => { location.href = url; } })
-      .to(o, { p: 0, duration: 0.75, ease: 'power3.inOut' }, 0)
-      .to(o, { v: 1, duration: 0.22, ease: 'power2.inOut' }, 0.66)
-      .to({}, { duration: 0.06 }));
+    const page = hxPage();
+    const tl = G.timeline({ onUpdate: draw, onComplete: () => { location.href = url; } })
+      .to(o, { p: 0, duration: 0.5, ease: 'expo.inOut' }, 0)
+      .to(o, { v: 1, duration: 0.16, ease: 'power2.in' }, 0.38)
+      .to({}, { duration: 0.02 });
+    if (page) tl.to(page, { scale: 0.9, duration: 0.5, ease: 'expo.inOut' }, 0);
+    hxRun(tl);
   }
   d.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
@@ -220,7 +228,7 @@
     e.preventDefault();
     leave(url.href);
   });
-  addEventListener('pageshow', e => { if (e.persisted && hx) { hx.classList.remove('is-on', 'is-live'); H.classList.remove('hx-leaving'); hxHold(false); stopScroll(false); } });
+  addEventListener('pageshow', e => { if (e.persisted && hx) { hx.classList.remove('is-on', 'is-live'); H.classList.remove('hx-leaving'); hxHold(false); stopScroll(false); const m = $('#main'); if (m) G.set(m, { clearProps: 'transform,transformOrigin' }); } });
 
   /* ── header: transparent; it reads the ground under it, section by section, and switches its type ──
      Each section's tone comes from data-hdr-tone="dark|light" if set, otherwise from its own background
@@ -386,6 +394,25 @@
       nav.addEventListener('pointerleave', () => to(cur));
       addEventListener('resize', () => to(cur));
       if (d.fonts) d.fonts.ready.then(() => to(cur));
+    }
+    // the Arabic switch and the hotline get the same pill; it fades in where you point and slides between the two
+    const tbox = $('.hdr-tools', hdr), tind = tbox && $('.hdr-tools-ind', tbox);
+    if (tind) {
+      const items = $$('.hdr-lang, .hdr-tel', tbox);
+      const show = a => {
+        const hidden = tind.style.getPropertyValue('--o') !== '1';
+        if (hidden) tind.style.transition = 'none';
+        tind.style.setProperty('--x', a.offsetLeft + 'px'); tind.style.setProperty('--y', a.offsetTop + 'px');
+        tind.style.setProperty('--w', a.offsetWidth + 'px'); tind.style.setProperty('--h', a.offsetHeight + 'px');
+        if (hidden) { tind.offsetWidth; tind.style.transition = ''; }
+        tind.style.setProperty('--o', 1);
+      };
+      const hide = () => tind.style.setProperty('--o', 0);
+      items.forEach(a => {
+        a.addEventListener('pointerenter', () => show(a)); a.addEventListener('focus', () => show(a));
+        a.addEventListener('pointerleave', e => { if (!items.some(b => b !== a && b.contains(e.relatedTarget))) hide(); });
+        a.addEventListener('blur', hide);
+      });
     }
     // small-screen menu
     const btn = $('.hdr-menu'), menu = $('#menu');
