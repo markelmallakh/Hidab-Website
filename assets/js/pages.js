@@ -315,6 +315,9 @@
             else { x = lineX(lastX(S - gut)) - w; y = lineY(lastY(H - 32)) - h; }
             Object.assign(t.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
           });
+          // the rows above the first tag sit behind the header: a plain band covers them, ending on the line between rows
+          // (the dot field is inset 2px past the stage, hence the + 2)
+          dots.style.setProperty('--cap', (lineY(firstY(Math.max(104, H * 0.13))) + 2) + 'px');
         };
         placeTags();
         addEventListener('resize', placeTags);
@@ -343,7 +346,9 @@
         const no = { immediateRender: false };
         // built at once, so a visitor who scrolls straight away still sees it open; scrolling finishes the arrival first
         // the tone is read as the scrubbed animation renders (it keeps moving for a moment after the scroll stops)
-        const tl = G.timeline({ defaults: { ease: 'none' }, onUpdate: () => tone((parseFloat(dots.style.getPropertyValue('--r')) || 0) >= pitch() * 0.6),
+        // the band over the top rows fades as the holes open (from a third of the pitch to two thirds), read off the same --r
+        const capFade = r => dots.style.setProperty('--capa', Math.max(0, Math.min(1, 1 - (r / pitch() - 0.34) / 0.32)).toFixed(3));
+        const tl = G.timeline({ defaults: { ease: 'none' }, onUpdate: () => { const r = parseFloat(dots.style.getPropertyValue('--r')) || 0; capFade(r); tone(r >= pitch() * 0.6); },
           scrollTrigger: { trigger: fx, start: 'top top', end: '+=180%', pin: true, scrub: 0.5, invalidateOnRefresh: true, refreshPriority: 2,
             onUpdate: self => { if (self.progress > 0 && intro.progress() < 1) intro.progress(1); } } });
         // solid panels never go see-through: the type fades into its panel, then the panel wipes away
@@ -741,7 +746,8 @@
     /* ── FORMS sub-nav: a bar on the bottom edge between the hero and the enquiry ── */
     const fnav = $('.fnav');
     if (fnav) {
-      const from = $('#overview'), to = $('#enquire');
+      // on a unit page the bar (and its Back to FORMS) is there from the first screen
+      const from = fnav.hasAttribute('data-fnav-early') ? $('main') : $('#overview'), to = $('#enquire');
       const show = on => fnav.classList.toggle('is-on', on);
       if (OK && from && to) ST.create({ trigger: from, start: 'top 70%', endTrigger: to, end: 'top 85%', onToggle: st => show(st.isActive) });
       else show(true);
@@ -1457,6 +1463,221 @@
     $$('[data-open]').forEach(el => {
       if (!OK || RM) return;
       G.fromTo(el, { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 80%', once: true } });
+    });
+
+    return () => after.forEach(f => { try { f(); } catch (err) { console.error(err); } });
+  });
+
+  /* ── FORMS unit strip → unit page: the photo grows from its card into the unit page's hero frame ── */
+  HIDAB.page(k => {
+    const { G, OK, RM, $, $$, d, H, lenis } = k;
+    const cards = $$('.uh-i');
+    if (!cards.length) return;
+    if (!OK || RM) { $$('.ufly, .ufly-cover').forEach(n => n.remove()); H.classList.remove('is-returning'); H.removeAttribute('data-returning'); return; }
+    // where the hero photo sits on a unit page, measured with an invisible copy of its frame on this page
+    const slot = () => {
+      const probe = d.createElement('section');
+      probe.className = 'uph';
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;top:0;left:0;right:0;visibility:hidden;pointer-events:none';
+      probe.innerHTML = '<div class="wrap uph-in"><figure class="uph-ph"></figure><div class="uph-copy"></div></div>';
+      ($('#main') || d.body).append(probe);
+      const f = $('.uph-ph', probe), r = f.getBoundingClientRect(), rad = parseFloat(getComputedStyle(f).borderTopLeftRadius) || 0;
+      probe.remove();
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: rad };
+    };
+    const go = (e, card, href) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !/^forms-[a-z]+\.html$/.test(href)) return;
+      const ph = $('.uh-ph', card), pic = ph && $('img', ph);
+      if (!pic) return;
+      e.preventDefault();
+      const r = ph.getBoundingClientRect(), ps = getComputedStyle(pic);
+      const src = pic.getAttribute('src'), heroSrc = ph.dataset.hero || src, heroPos = ph.dataset.heroPos || '50% 50%';
+      const to = slot();
+      if (lenis) lenis.stop();
+      const cover = d.createElement('div'); cover.className = 'ufly-cover';
+      const fly = d.createElement('div'); fly.className = 'ufly'; fly.setAttribute('aria-hidden', 'true');
+      const a = new Image(); a.src = src; a.alt = ''; a.style.objectPosition = ps.objectPosition;
+      fly.append(a);
+      let b = null;
+      if (heroSrc !== src) { b = new Image(); b.src = heroSrc; b.alt = ''; b.style.objectPosition = heroPos; G.set(b, { autoAlpha: 0 }); fly.append(b); }
+      d.body.append(cover, fly);
+      G.set(fly, { top: r.top, left: r.left, width: r.width, height: r.height, borderRadius: getComputedStyle(ph).borderTopLeftRadius });
+      G.set(a, { scale: parseFloat(ps.scale) || 1 });
+      try { sessionStorage.setItem('hidab-fly', JSON.stringify(Object.assign({ to: href, src: heroSrc, pos: heroPos, t: Date.now() }, to))); } catch (err) {}
+      const dur = 1.05;
+      const tl = G.timeline({ onComplete: () => { location.href = href; } })
+        .fromTo(cover, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55, ease: 'power2.inOut' }, 0)
+        .to(fly, { top: to.y, left: to.x, width: to.w, height: to.h, borderRadius: to.r, duration: dur, ease: 'expo.inOut' }, 0)
+        .to(a, { scale: 1, objectPosition: heroPos, duration: dur, ease: 'expo.inOut' }, 0)
+        .to({}, { duration: 0.05 });
+      if (b) tl.to(b, { autoAlpha: 1, duration: 0.5, ease: 'none' }, dur * 0.35);
+    };
+    cards.forEach(card => $$('a[href]', card).forEach(el => el.addEventListener('click', e => go(e, card, el.getAttribute('href')))));
+    // coming back with the browser's back button restores this page as it was left: clear the flight
+    addEventListener('pageshow', e => { if (e.persisted) { $$('.ufly, .ufly-cover').forEach(n => n.remove()); if (lenis) lenis.start(); } });
+
+    // back from a unit page: the page is already at the strip, under a plain ground; the unit's photo shrinks from
+    // the hero frame back into its card as the ground clears
+    const ret = H.getAttribute('data-returning');
+    if (!ret) return;
+    H.removeAttribute('data-returning');
+    H.classList.remove('is-returning');
+    const cover = $('.ufly-cover'), fly = $('.ufly');
+    const card = cards.find(c => { const a = $('.uh-ph', c); return a && a.getAttribute('href') === `forms-${ret}.html`; });
+    const ph = card && $('.uh-ph', card), pic = ph && $('img', ph);
+    if (ph && fly) ph.style.visibility = 'hidden';
+    return () => {
+      const done = () => { if (cover) cover.remove(); if (fly) fly.remove(); if (ph) ph.style.visibility = ''; };
+      const r = ph && ph.getBoundingClientRect();
+      const seen = r && r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+      const tl = G.timeline({ onComplete: done });
+      if (fly && seen) {
+        const ps = getComputedStyle(pic), fi = $('img', fly);
+        if (pic.getAttribute('src') !== fi.getAttribute('src')) {
+          const b = new Image(); b.src = pic.getAttribute('src'); b.alt = ''; b.style.objectPosition = ps.objectPosition;
+          G.set(b, { autoAlpha: 0, scale: parseFloat(ps.scale) || 1 }); fly.append(b);
+          tl.to(b, { autoAlpha: 1, duration: 0.5, ease: 'none' }, 0.3);
+        }
+        tl.to(fly, { top: r.top, left: r.left, width: r.width, height: r.height, borderRadius: getComputedStyle(ph).borderTopLeftRadius, duration: 1.05, ease: 'expo.inOut' }, 0)
+          .to(fi, { scale: parseFloat(ps.scale) || 1, objectPosition: ps.objectPosition, duration: 1.05, ease: 'expo.inOut' }, 0);
+        if (cover) tl.to(cover, { autoAlpha: 0, duration: 0.6, ease: 'power2.inOut' }, 0.35);
+      } else {
+        if (fly) tl.to(fly, { autoAlpha: 0, duration: 0.4, ease: 'none' }, 0);
+        if (cover) tl.to(cover, { autoAlpha: 0, duration: 0.6, ease: 'power2.inOut' }, 0.1);
+      }
+    };
+  });
+
+  /* ── FORMS unit pages ── */
+  HIDAB.page(k => {
+    const { G, ST, OK, RM, E, $, $$, d, H, stopScroll } = k;
+    const hero = $('[data-uph]');
+    if (!hero) return;
+    const after = [];
+
+    // hero: arriving from the FORMS strip, the photo is already in its frame (it grew there from its card), so only
+    // the name and the rest come in beside it; otherwise the photo opens upward from its foot. Either way the photo
+    // then drifts slower than the page
+    {
+      const ph = $('.uph-ph', hero), img = $('.uph-ph img', hero);
+      const name = $('.uph-ln>span', hero);
+      const bits = [$('.uback'), ...$$('.uph-b, .uph-lead, .uph-cta, .uph-facts>div', hero)].filter(Boolean);
+      const fly = $('.ufly');
+      if (fly && !(OK && !RM)) { H.classList.remove('is-flying'); fly.remove(); }
+      if (OK && !RM) {
+        G.set(name, { yPercent: 110 });
+        G.set(bits, { autoAlpha: 0, y: 18 });
+        const words = (tl, at) => tl
+          .to(name, { yPercent: 0, duration: 1.2, ease: 'expo.out' }, at)
+          .to(bits, { autoAlpha: 1, y: 0, duration: 0.8, ease: E, stagger: 0.06, clearProps: 'transform,opacity,visibility' }, at + 0.25);
+        if (fly && fly.isConnected) {
+          // the copy is hidden by its own tweens now; the photo frame stays hidden until the flown one hands over
+          ph.style.visibility = 'hidden';
+          H.classList.remove('is-flying');
+          const land = () => {
+            const r = ph.getBoundingClientRect();
+            const tl = G.timeline()
+              .to(fly, { top: r.top, left: r.left, width: r.width, height: r.height, duration: 0.35, ease: 'power2.out' }, 0)
+              .add(() => { ph.style.visibility = ''; }, 0.36)
+              .to(fly, { autoAlpha: 0, duration: 0.15, ease: 'none', onComplete: () => fly.remove() }, 0.36);
+            words(tl, 0.05);
+          };
+          const ready = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+          after.push(() => ready.then(land));
+        } else {
+          G.set(ph, { clipPath: 'inset(100% 0% 0% 0% round 10px)' });
+          G.set(img, { scale: 1.18 });
+          const tl = G.timeline({ paused: true })
+            .to(ph, { clipPath: 'inset(0% 0% 0% 0% round 10px)', duration: 1.4, ease: 'expo.inOut', clearProps: 'clipPath' }, 0)
+            .to(img, { scale: 1, duration: 2, ease: 'expo.out' }, 0.35);
+          words(tl, 0.25);
+          after.push(() => tl.play());
+        }
+        G.fromTo(img, { yPercent: 0 }, { yPercent: 6, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
+      }
+    }
+
+    // the back button steps away once the footer comes up, and returns on the way back up
+    {
+      const rail = $('.uback-rail'), foot = $('[data-foot]');
+      if (rail && foot) {
+        const set = () => rail.classList.toggle('is-off', foot.getBoundingClientRect().top < innerHeight * 0.85);
+        set();
+        if (ST) ST.create({ trigger: foot, start: 'top 85%', onToggle: set, onRefresh: set });
+        else addEventListener('scroll', set, { passive: true });
+      }
+    }
+
+    // back to FORMS: the same project, so no curtain. The page clears to a plain ground while the photo holds still
+    // (when it is in view); FORMS then opens at its unit strip and the photo shrinks back into its card
+    {
+      const back = $('.uback'), ph = $('.uph-ph', hero), img = ph && $('img', ph);
+      const slug = (location.pathname.split('/').pop().match(/^forms-([a-z]+)\.html$/) || [])[1];
+      if (back && slug && OK && !RM) back.addEventListener('click', e => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const r = ph.getBoundingClientRect();
+        const seen = r.bottom > 0 && r.top < innerHeight;
+        if (k.lenis) k.lenis.stop();
+        const cover = d.createElement('div'); cover.className = 'ufly-cover';
+        d.body.append(cover);
+        const data = { slug, t: Date.now() };
+        if (seen) {
+          const fly = d.createElement('div'); fly.className = 'ufly'; fly.setAttribute('aria-hidden', 'true');
+          const im = new Image(); im.src = img.getAttribute('src'); im.alt = ''; im.style.objectPosition = img.style.objectPosition || '50% 50%';
+          fly.append(im); d.body.append(fly);
+          const rad = parseFloat(getComputedStyle(ph).borderTopLeftRadius) || 0;
+          G.set(fly, { top: r.top, left: r.left, width: r.width, height: r.height, borderRadius: rad });
+          Object.assign(data, { src: im.getAttribute('src'), pos: im.style.objectPosition, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: rad });
+        }
+        try { sessionStorage.setItem('hidab-back', JSON.stringify(data)); } catch (err) {}
+        G.timeline({ onComplete: () => { location.href = back.getAttribute('href'); } })
+          .fromTo(cover, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.inOut' })
+          .to({}, { duration: 0.05 });
+      });
+      addEventListener('pageshow', e => { if (e.persisted) { $$('.ufly, .ufly-cover').forEach(n => n.remove()); if (k.lenis) k.lenis.start(); } });
+    }
+
+    // spaces: the row in the middle of the screen is the one shown in the photo beside the list
+    $$('[data-usp-grid]').forEach(grid => {
+      const rows = $$('.usp-r', grid), imgs = $$('.usp-ph img', grid), n = $('[data-usp-n]', grid);
+      const set = i => {
+        rows.forEach((r, j) => r.classList.toggle('is-on', j === i));
+        imgs.forEach((im, j) => im.classList.toggle('is-on', j === i));
+        if (n) n.textContent = String(i + 1).padStart(2, '0');
+      };
+      set(0);
+      if (!OK) { rows.forEach(r => r.classList.add('is-on')); return; }
+      rows.forEach((r, i) => ST.create({ trigger: r, start: 'top 55%', end: 'bottom 55%', onToggle: st => { if (st.isActive) set(i); } }));
+    });
+
+    // floor plans: still drawings, like printed sheets. A tab slides the current sheet out and the next one in
+    $$('[data-pl]').forEach(box => {
+      const tabs = $$('.pl-tab', box), panes = $$('[data-pl-pane]', box), keys = $$('[data-pl-key]', box);
+      let cur = 0;
+      const show = (i, focus) => {
+        if (i === cur) return;
+        const prev = panes[cur], dir = i > cur ? 1 : -1;
+        cur = i;
+        tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; });
+        keys.forEach((kk, j) => { kk.hidden = j !== i; });
+        if (focus) tabs[i].focus();
+        if (!OK || RM) { panes.forEach((p, j) => { p.hidden = j !== i; }); return; }
+        panes.forEach((p, j) => { if (j !== i && p !== prev) { G.killTweensOf(p); p.hidden = true; G.set(p, { clearProps: 'transform,opacity,visibility' }); } });
+        G.killTweensOf([prev, panes[i]]);
+        G.to(prev, { autoAlpha: 0, xPercent: -5 * dir, duration: 0.4, ease: 'power2.in', onComplete: () => { if (prev !== panes[cur]) { prev.hidden = true; G.set(prev, { clearProps: 'transform,opacity,visibility' }); } } });
+        panes[i].hidden = false;
+        G.fromTo(panes[i], { autoAlpha: 0, xPercent: 5 * dir }, { autoAlpha: 1, xPercent: 0, duration: 0.75, ease: E, delay: 0.15, clearProps: 'transform,opacity,visibility' });
+        G.fromTo($$('li', keys[i]), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: E, stagger: 0.03, delay: 0.2, clearProps: 'transform,opacity,visibility' });
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => show(i));
+        t.addEventListener('keydown', e => {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (step) { e.preventDefault(); show((cur + step + tabs.length) % tabs.length, true); }
+        });
+      });
     });
 
     return () => after.forEach(f => { try { f(); } catch (err) { console.error(err); } });

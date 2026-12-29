@@ -429,9 +429,26 @@
     d.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
   }
 
-  /* ── first visit on Home: the HIDAB logo builds large in ink on the page ground (bars rise, letters climb out
-        of their line); once the film is playing the ground clears and the logo turns white over it, then it travels
-        up into the header logo, and the hero and the rest of the header make their entrance ── */
+  /* ── first visit on Home: the logo builds large in ink on the page ground; once the film is playing the ground
+        clears and the logo turns white over it, the film fills the screen, then the logo hands over to the header
+        logo and the hero and the rest of the header make their entrance. The logo is the emblem over HIDAB over
+        PROPERTIES: the two rows grow, the words rise; then the words fade, the H flies to the header emblem and
+        the header's HIDAB slides out from behind it ── */
+  // the screen box of some paths of an svg, from their own geometry (their transforms left out)
+  function svgBox(svgEl, paths) {
+    const vb = svgEl.viewBox.baseVal, r = svgEl.getBoundingClientRect(), k = r.width / vb.width;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    paths.forEach(p => { const b = p.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); });
+    return { l: r.left + (x0 - vb.x) * k, t: r.top + (y0 - vb.y) * k, w: (x1 - x0) * k, h: (y1 - y0) * k, x0, x1 };
+  }
+  // wrap paths in a group clipped to a band of the svg, so they can rise out of their own line
+  function svgBand(svgEl, paths, y0, y1, id) {
+    const NS = 'http://www.w3.org/2000/svg', vb = svgEl.viewBox.baseVal;
+    const cp = d.createElementNS(NS, 'clipPath'), rc = d.createElementNS(NS, 'rect'), g = d.createElementNS(NS, 'g');
+    cp.id = id; rc.setAttribute('x', vb.x - 20); rc.setAttribute('y', y0); rc.setAttribute('width', vb.width + 40); rc.setAttribute('height', y1 - y0);
+    cp.appendChild(rc); svgEl.insertBefore(cp, svgEl.firstChild);
+    g.setAttribute('clip-path', `url(#${id})`); svgEl.appendChild(g); paths.forEach(p => g.appendChild(p));
+  }
   function intro(playHero) {
     const box = $('.intro');
     if (!box || !H.classList.contains('is-intro') || !OK) { if (box) box.remove(); H.classList.remove('is-intro'); return Promise.resolve(false); }
@@ -440,17 +457,65 @@
       const mark = $('.intro-mark', box), svgEl = $('svg', mark);
       const logo = $('.hdr-logo .logo'), logoLink = $('.hdr-logo');
       const rest = $$('.hdr-nav, .hdr-tools', hdr);
-      const vb = svgEl.viewBox.baseVal;
-      // the emblem is the first 337 units of the logo; everything to the right of it is the wordmark
-      const parts = $$('path', svgEl).map(p => ({ p, b: p.getBBox() }));
-      const bars = parts.filter(o => o.b.x < 340).map(o => o.p);
-      const letters = parts.filter(o => o.b.x >= 340).sort((a, b) => a.b.x - b.b.x).map(o => o.p);
+      const parts = $$('path', svgEl).map(o => ({ p: o, b: o.getBBox() }));
+      // the header logo: its emblem is the first 337 units, the letters follow
+      const hParts = $$('path', logo).map(o => ({ p: o, b: o.getBBox() }));
+      const hBars = hParts.filter(o => o.b.x < 340), hLetters = hParts.filter(o => o.b.x >= 340).map(o => o.p);
       stopScroll(true);
       G.set(hdr, { autoAlpha: 1 });
       G.set(logoLink, { autoAlpha: 0 });
       G.set(rest, { autoAlpha: 0, y: -12 });
-      G.set(bars, { scaleY: 0, transformOrigin: '50% 100%' });
-      G.set(letters, { y: vb.height * 1.05 });
+      const build = G.timeline();
+      let handOver;
+      // fly the mark so that the given paths land on a box in the header
+      const flyTo = (paths, target, tl, at) => {
+        const m = mark.getBoundingClientRect(), e = svgBox(svgEl, paths), s = target.w / e.w;
+        G.set(mark, { transformOrigin: '0 0' });
+        tl.to(mark, { x: target.l - m.left - (e.l - m.left) * s, y: target.t - m.top - (e.t - m.top) * s, scale: s, duration: 1.15, ease: 'power3.inOut' }, at);
+      };
+      const done = () => { box.remove(); H.classList.remove('is-intro'); stopScroll(false); res(true); };
+      {
+        // viewBox 564 x 874: the rows to 550, HIDAB 645 to 785, PROPERTIES 835 to 873
+        const split = 600, mid = 275;
+        const bars = parts.filter(o => o.b.y < split), word = parts.filter(o => o.b.y >= split).sort((x, y) => x.b.x - y.b.x).map(o => o.p);
+        const top = bars.filter(o => o.b.y < mid).sort((x, y) => x.b.x - y.b.x).map(o => o.p);
+        const low = bars.filter(o => o.b.y >= mid).sort((x, y) => x.b.x - y.b.x).map(o => o.p);
+        // the two rows grow out of the gap between them; the words rise out of their own lines under them
+        G.set(top, { scaleY: 0, transformOrigin: '50% 100%' });
+        G.set(low, { scaleY: 0, transformOrigin: '50% 0%' });
+        build.to(top, { scaleY: 1, duration: 0.9, ease: 'power3.out', stagger: { each: 0.03, from: 'edges' } }, 0.15)
+          .to(low, { scaleY: 1, duration: 0.9, ease: 'power3.out', stagger: { each: 0.03, from: 'edges' } }, 0.15);
+        {
+          const name = parts.filter(o => o.b.y >= split && o.b.y < 810).sort((x, y) => x.b.x - y.b.x).map(o => o.p);
+          const prop = parts.filter(o => o.b.y >= 810).sort((x, y) => x.b.x - y.b.x).map(o => o.p);
+          svgBand(svgEl, name, 630, 800, 'intro-d-w');
+          svgBand(svgEl, prop, 828, 880, 'intro-d-p');
+          G.set(name, { y: 170 });
+          G.set(prop, { y: 56 });
+          build.to(name, { y: 0, duration: 1, ease: 'power3.out', stagger: 0.07 }, 0.55)
+            .to(prop, { y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.035 }, 0.95);
+        }
+        handOver = tl => {
+          const fly = G.timeline({ onComplete: done });
+          const hb = svgBox(logo, hBars.map(o => o.p));
+          fly.to(word, { autoAlpha: 0, y: -40, duration: 0.5, ease: 'power2.in', stagger: 0.02 }, 0);
+          flyTo(bars.map(o => o.p), hb, fly, 0.2);
+          // the H lands on the header emblem; HIDAB slides out from behind it. The header logo is clipped at the
+          // H's right edge, so the letters only show once they pass it
+          const vbH = logo.viewBox.baseVal, edge = hb.x1, shift = Math.max(...hLetters.map(p => p.getBBox()).map(b => b.x + b.width)) - edge;
+          fly.add(() => {
+            G.set(hBars.map(o => o.p), { autoAlpha: 0 });
+            G.set(logo, { clipPath: `inset(-10% -10% -10% ${((edge - vbH.x) / vbH.width) * 100}%)` });
+            G.set(hLetters, { x: -shift });
+            G.set(logoLink, { autoAlpha: 1 });
+          }, 1.33)
+            .to(hLetters, { x: 0, duration: 1, ease: 'expo.out', stagger: { each: 0.05, from: 'end' } }, 1.33)
+            .add(() => { G.set(hBars.map(o => o.p), { clearProps: 'opacity,visibility' }); G.set(logo, { clearProps: 'clipPath' }); G.set(hLetters, { clearProps: 'transform' }); G.set(mark, { autoAlpha: 0 }); }, 2.55)
+            .add(() => { if (playHero) playHero(0); }, 0.3)
+            .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, ease: E, stagger: 0.08, clearProps: 'opacity,visibility,transform' }, 1.5);
+          tl.add(fly, 1.75);
+        };
+      }
       // the film: wait for it to play (or for its poster, if it is slow), so the logo turns white over moving footage
       const vid = $('.hero-video');
       const playing = new Promise(r => {
@@ -459,25 +524,14 @@
         vid.addEventListener('canplay', () => { const p = vid.play && vid.play(); if (p && p.catch) p.catch(() => {}); }, { once: true });
         setTimeout(r, 2600);
       });
-      const build = G.timeline();
-      build.to(bars, { scaleY: 1, duration: 0.9, ease: 'power3.out', stagger: { each: 0.03, from: 'edges' } }, 0.15)
-        .to(letters, { y: 0, duration: 1, ease: 'power3.out', stagger: 0.06 }, 0.4);
       Promise.all([new Promise(r => build.eventCallback('onComplete', r)), playing]).then(() => {
-        const tl = G.timeline({ onComplete: () => { box.remove(); H.classList.remove('is-intro'); stopScroll(false); res(true); } });
+        const tl = G.timeline();
         // the ground clears onto the film; the logo turns white with it
         tl.to(box, { backgroundColor: 'rgba(246,245,241,0)', duration: 0.9, ease: 'power2.inOut' }, 0)
           .to(mark, { color: '#ffffff', duration: 0.9, ease: 'power2.inOut' }, 0);
         // the film opens out to fill the screen while the logo turns white; only then does the logo leave
         if (playHero && playHero.openFrame) tl.add(playHero.openFrame(1.5), 0.1);
-        tl.add(() => {
-            const r = logo.getBoundingClientRect(), m = mark.getBoundingClientRect();
-            const fly = G.timeline();
-            fly.to(mark, { x: r.left + r.width / 2 - (m.left + m.width / 2), y: r.top + r.height / 2 - (m.top + m.height / 2), scale: r.width / m.width, duration: 1.15, ease: 'power3.inOut' }, 0)
-              .add(() => { if (playHero) playHero(0); }, 0.1)
-              .add(() => { G.set(logoLink, { autoAlpha: 1 }); G.set(mark, { autoAlpha: 0 }); }, 1.15)
-              .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, ease: E, stagger: 0.08, clearProps: 'opacity,visibility,transform' }, 1.1);
-            tl.add(fly, 1.75);
-          }, 1.75);
+        tl.add(() => handOver(tl), 1.75);
       });
     });
   }
@@ -503,7 +557,6 @@
     if (introOn) { G.set(frame, { clipPath: 'inset(6% 5% 6% 5% round 32px)' }); G.set('[data-hero-media]', { scale: 1.3 }); }
     else tl.add(openFrame(1.8), 0);
     tl.fromTo(split ? split.chars : title, { yPercent: 150 }, { yPercent: 0, duration: 1.3, ease: E, stagger: 0.035, immediateRender: true, onComplete: () => split && split.revert() }, 0.75)
-      .fromTo('[data-hero-line]', { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E, immediateRender: true }, 0.7)
       .fromTo('[data-hero-meta] > *', { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, ease: E, stagger: 0.1, immediateRender: true }, 1.05)
       .fromTo('[data-hero-card]', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ease: E, immediateRender: true }, 1.2)
       .fromTo('.hp li', { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E, stagger: 0.08, immediateRender: true, clearProps: 'opacity,visibility,transform' }, 1.4);
@@ -524,10 +577,12 @@
     title.style.transform = 'none';
     const fr = frame.getBoundingClientRect(), tr = title.getBoundingClientRect();
     const cs = getComputedStyle(title), size = parseFloat(cs.fontSize);
-    const line = $('.ht-a', title) || title;
+    const line = title;
     const chars = [];
     const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-    for (let n; (n = walk.nextNode());) for (let i = 0; i < n.data.length; i++) if (/[Rinmhlbdpu]/.test(n.data[i])) chars.push([n, i]);
+    // the headline is one line: aim into the G of "Grounds"; any other title falls back to the stem nearest the middle
+    for (let n; (n = walk.nextNode());) for (let i = 0; i < n.data.length; i++) if (n.data[i] === 'G') chars.push([n, i]);
+    if (!chars.length) { const w2 = document.createTreeWalker(line, NodeFilter.SHOW_TEXT); for (let n; (n = w2.nextNode());) for (let i = 0; i < n.data.length; i++) if (/[Rinmhlbdpu]/.test(n.data[i])) chars.push([n, i]); }
     const mid = fr.left + fr.width / 2;
     let best = null, bestD = Infinity;
     chars.forEach(([n, i]) => {
@@ -546,7 +601,8 @@
     x.fillText(best.ch, pad, pad + asc);
     const W = c.width, H = c.height, px = x.getImageData(0, 0, W, H).data;
     const on = (i, j) => px[(j * W + i) * 4 + 3] > 128;
-    const base = Math.round(pad + asc), row = Math.round(base - size * 0.16);
+    // a stem is measured low on the letter; the G's round side is straightest and thickest half way up
+    const base = Math.round(pad + asc), row = Math.round(base - size * (best.ch === 'G' ? 0.36 : 0.16));
     let l = -1, r = -1;
     for (let i = 0; i < W; i++) { if (on(i, row)) { if (l < 0) l = i; r = i; } else if (l >= 0) break; }
     if (l < 0) return { s: 40, o: '50% 50%' };
@@ -566,22 +622,99 @@
     return { s: Math.max(sx, sy) * 1.12, o: `${ox - tr.left}px ${oy - tr.top}px` };
   }
 
-  // the statement rises line by line while the palm's light and shadow sweep across the page, the figures follow
+  /* -- home about: the emblem across the whole screen, every bar a window onto one photograph. On wide screens the five
+        upper-left bars and the four lower-right bars sink away and the words take their places -- */
+  const AH_IMG = [1595, 986];
+  const ahWide = () => innerWidth > 900;
+  const AH_TL = [0, 1, 2, 3, 4], AH_BR = [23, 24, 25, 26, 27]; // top row columns 1-5, bottom row columns 10-14
+  function ahLayout(about) {
+    const box = $('[data-ah-bars]', about), inner = $('.ah-in', about);
+    if (!box || !inner) return;
+    const bars = $$('.ah-bar', box), tl = $('[data-ah-tl]', about), br = $('[data-ah-br]', about);
+    const W = box.clientWidth, Hh = box.clientHeight;
+    if (!W || !Hh) return;
+    bars.forEach(b => { b.style.setProperty('--x', b.offsetLeft + 'px'); b.style.setProperty('--y', b.offsetTop + 'px'); });
+    const k = Math.max(W / AH_IMG[0], Hh / AH_IMG[1]) * 1.1, iw = AH_IMG[0] * k, ih = AH_IMG[1] * k;
+    Object.entries({ '--bgw': iw, '--bgh': ih, '--bgx': (W - iw) / 2, '--bgy': (Hh - ih) * 0.42 }).forEach(([n, v]) => box.style.setProperty(n, v + 'px'));
+    [tl, br].forEach(t => t && t.removeAttribute('style'));
+    if (!ahWide() || !tl || !br) return;
+    // each block sits in its clearing, never closer to the screen edge than the page gutter
+    const sb = inner.getBoundingClientRect(), gut = parseFloat(getComputedStyle(H).getPropertyValue('--gut')) || 40;
+    const r = i => bars[i].getBoundingClientRect();
+    const a1 = r(AH_TL[0]), z1 = r(AH_TL[AH_TL.length - 1]);
+    const l1 = Math.max(gut, a1.left - sb.left);
+    Object.assign(tl.style, { left: l1 + 'px', width: (z1.right - sb.left - l1 - 12) + 'px', top: (a1.top - sb.top + 4) + 'px' });
+    const a2 = r(AH_BR[0]), z2 = r(AH_BR[AH_BR.length - 1]);
+    const rr = Math.min(sb.width - gut, z2.right - sb.left), l2 = a2.left - sb.left + 12;
+    Object.assign(br.style, { left: l2 + 'px', width: (rr - l2) + 'px', top: (a2.top - sb.top + 4) + 'px' });
+  }
+  // the bars rise out of the ground from the middle outward, the lower row first. On wide screens the words wait for the
+  // scroll (aboutH); on narrow ones nothing sinks, so the words arrive here with the bars
   function aboutEntrance(about) {
-    const text = $('[data-ah-text]', about), plant = $('[data-ah-plant]', about);
-    const lines = window.SplitText && text ? new SplitText(text, { type: 'lines', mask: 'lines', linesClass: 'ln' }).lines : [text];
+    ahLayout(about);
+    const text = $('[data-ah-text]', about), bars = $$('.ah-bar', about);
+    const lines = ahWide() || !window.SplitText || !text ? [text] : new SplitText(text, { type: 'lines', mask: 'lines', linesClass: 'ln' }).lines;
     const tl = G.timeline({ paused: true });
-    tl.fromTo($('[data-ah-head]', about), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E }, 0)
-      .fromTo(lines, { yPercent: 115 }, { yPercent: 0, duration: 1.25, ease: E, stagger: 0.09 }, 0.08);
-    if (plant) {
-      // the branch swings down into place from its foot on the screen's edge, faint at first, settling into the page.
-      // Turning about that corner keeps the film's cut right edge off the screen the whole way; no filter, because
-      // a filter makes the browser draw the film's backdrop a shade darker than the page and its box shows
-      tl.fromTo(plant, { autoAlpha: 0, rotation: 16, scale: 0.9 },
-        { autoAlpha: 1, rotation: 0, scale: 1, duration: 2.3, ease: E }, 0.05);
+    bars.forEach((b, i) => tl.fromTo(b, { '--rise': '100%' }, { '--rise': '0%', duration: 1, ease: 'power3.out' }, 0.05 + Math.abs((i % 14) - 6.5) * 0.045 + (i < 14 ? 0.12 : 0)));
+    if (!ahWide()) {
+      tl.fromTo($('[data-ah-head]', about), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E }, 0.45)
+        .fromTo(lines, { yPercent: 115 }, { yPercent: 0, duration: 1.2, ease: E, stagger: 0.09 }, 0.5)
+        .fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, 0.8)
+        .fromTo($('[data-ah-lede]', about), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E }, 0.9);
     }
-    tl.fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, 0.55);
     return tl;
+  }
+
+  /* -- home about, set up before the hero: the photograph's slices are measured (and again on every refresh). While the
+        section holds, the scroll sinks the five upper-left bars column by column and the headline and button rise in
+        their place, then the five lower-right bars sink, from the edge inward, for the statement; the picture drifts a
+        little inside its windows all the while. Without the scrolled version the corner bars start sunk -- */
+  function aboutH() {
+    const about = $('.about-home'), box = about && $('[data-ah-bars]', about);
+    if (!box) return;
+    ahLayout(about);
+    addEventListener('resize', () => ahLayout(about));
+    if (OK) ST.addEventListener('refreshInit', () => ahLayout(about));
+    const bars = $$('.ah-bar', box), hold = $('.ah-hold', about);
+    if (!OK || RM) { if (ahWide()) [...AH_TL, ...AH_BR].forEach(i => bars[i].style.setProperty('--sink', '100%')); return; }
+    if (!hold) return;
+    const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hold, start: 'top top', end: () => '+=' + Math.round(innerHeight * (ahWide() ? 3.1 : 1.85)), scrub: 0.7, invalidateOnRefresh: true, refreshPriority: -1 } });
+    tl.fromTo(bars, { '--py': '-28px' }, { '--py': '28px', duration: 1 }, 0);
+    if (!ahWide()) return;
+    // all ten corner bars sink together as the hold scrolls, the upper-left five led from the left, the lower-right five
+    // from the right edge; only once the last bar is down do the words come up in their places. Tied to the scroll
+    // position over two screens, with a soft catch-up, so it moves with the page both ways and no single swipe ends it.
+    // The words are hidden by the stylesheet (.ah-scrub), not only by this timeline: ScrollTrigger reverts the
+    // timeline whenever it re-measures, and the words must stay hidden through that until their turn comes
+    about.classList.add('ah-scrub');
+    const sink = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hold, start: 'top top', end: () => '+=' + Math.round(innerHeight * 2), scrub: 1.2, invalidateOnRefresh: true, refreshPriority: -1 } });
+    AH_TL.forEach((i, n) => sink.fromTo(bars[i], { '--sink': '0%' }, { '--sink': '100%', duration: 0.62, ease: 'power1.inOut', immediateRender: false }, n * 0.045));
+    AH_BR.forEach((i, n) => sink.fromTo(bars[i], { '--sink': '0%' }, { '--sink': '100%', duration: 0.62, ease: 'power1.inOut', immediateRender: false }, (AH_BR.length - 1 - n) * 0.045));
+    sink.fromTo([$('[data-ah-head]', about), $('[data-ah-text]', about), $('[data-ah-cta]', about), $('[data-ah-lede]', about)],
+      { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.34, ease: 'power2.out', stagger: 0.05, immediateRender: false }, 0.84);
+  }
+
+  /* -- stacking cards, whole sections (src/effects/stacking-cards.md): every child of [data-stack] sticks in turn and
+     tips back as the next one rises over it, shrinking to 70%, leaning away and dimming; the last one scrolls on.
+     Cards taller than the screen hold with their foot on the bottom edge -- */
+  function stackCards() {
+    if (!OK || RM) return;
+    $$('[data-stack]').forEach(list => {
+      if (list.matches('.ah-hold') && !H.classList.contains('has-zoom')) return;
+      const cards = [...list.children];
+      const hold = () => cards.slice(0, -1).forEach(c => { c.style.top = Math.min(0, innerHeight - c.offsetHeight) + 'px'; });
+      hold(); ST.addEventListener('refreshInit', hold);
+      if (cards[1]) ST.create({ trigger: cards[1], start: 'top bottom', endTrigger: list, end: 'bottom top', toggleClass: { targets: list, className: 'is-deep' } });
+      cards.forEach((c, i) => {
+        const next = cards[i + 1];
+        if (!next) return;
+        const shade = document.createElement('span'); shade.className = 'stk-shade'; shade.setAttribute('aria-hidden', 'true'); c.appendChild(shade);
+        G.set(c, { transformPerspective: 4800, transformOrigin: '50% 10%' });
+        G.timeline({ scrollTrigger: { trigger: next, start: 'top bottom', end: 'top top', scrub: true } })
+          .fromTo(c, { scale: 1, rotationX: 0, rotationZ: 0 }, { scale: 0.7, rotationX: 30, rotationZ: -2.3, ease: 'none' }, 0)
+          .fromTo(shade, { opacity: 0 }, { opacity: 1, ease: 'none' }, 0);
+      });
+    });
   }
 
   function heroZoom(hero, frame, title) {
@@ -600,14 +733,12 @@
       if (stage) stage.style.top = Math.min(0, innerHeight - stage.offsetHeight) + 'px';
     };
     if (about) { H.classList.add('has-zoom'); fit(); ScrollTrigger.addEventListener('refreshInit', fit); }
-    const film = about && $('[data-ah-plant] video', about);
     const inner = stage && $('.ah-in', stage);
     let shown = false;
     const show = on => {
       if (!enter || on === shown) return;
       shown = on;
       if (stage) stage.classList.toggle('is-in', on);
-      if (film) { if (on) { const p = film.play(); if (p) p.catch(() => {}); } else film.pause(); }
       // on the way back the words, button and plant leave at once in one quick fade, before the white starts to shrink;
       // the entrance is then rewound out of sight so it plays fresh next time
       G.killTweensOf(inner);
@@ -631,7 +762,7 @@
       }
     });
     frame.dataset.hdrTone = 'dark';
-    tl.to($$('.hero-kicker, .hero-side, .hero-foot', hero), { autoAlpha: 0, y: -28, duration: 0.16, ease: 'power2.in', stagger: 0.02 }, 0)
+    tl.to($$('.hero-side, .hero-foot', hero), { autoAlpha: 0, y: -28, duration: 0.16, ease: 'power2.in', stagger: 0.02 }, 0)
       .to('[data-hero-media] video', { scale: 1.14, duration: 1 }, 0)
     // phones: the letters finish growing first, so their white covers the whole screen before it warms to the page ground
     const PH = matchMedia('(max-width:640px)').matches;
@@ -740,8 +871,7 @@
   /* ── enquiries: the photograph behind reeded glass, clearing into a round lens around the pointer.
      The flutes are one displacement map: inside each flute the photo is sampled from further out the further
      from its centre, the way a cylinder lens squeezes a wider view into its width; red, green and blue bend by
-     slightly different amounts, so flute edges carry a faint prism fringe. The map is redrawn on resize.
-     The hours tag drops onto the card, tilted, once. ── */
+     slightly different amounts, so flute edges carry a faint prism fringe. The map is redrawn on resize. ── */
   function talk() {
     const s = $('[data-talk]');
     if (!s) return;
@@ -751,7 +881,7 @@
       const bg = getComputedStyle(prev).backgroundColor, m = bg.match(/[\d.]+/g);
       if (m && (m.length < 4 || +m[3] > 0)) wrap.style.backgroundColor = bg;
     }
-    const glass = $('.talk-glass', s), hours = $('.talk-hours', s);
+    const glass = $('.talk-glass', s);
     if (glass) {
       const reed = $('.talk-reed', glass), flt = $('#talk-reed', glass);
       const draw = () => {
@@ -806,19 +936,6 @@
         s.addEventListener('pointercancel', close);
       }
     }
-    if (!OK || RM) return;
-    if (hours) {
-      // on wider screens the tag rests on the top of the heading, so its glass bends the letters behind it
-      const h2 = $('#talk-h', s);
-      const seat = () => {
-        if (!h2 || innerWidth <= 900) { hours.style.top = ''; return; }
-        const cap = h2.getBoundingClientRect().top - s.getBoundingClientRect().top + parseFloat(getComputedStyle(h2).fontSize) * 0.12;
-        hours.style.top = Math.round(cap - hours.offsetHeight * 0.74) + 'px';
-      };
-      seat(); d.fonts && d.fonts.ready.then(seat);
-      let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(seat, 150); });
-      G.from(hours, { autoAlpha: 0, y: -30, rotation: -18, duration: 0.9, ease: 'back.out(1.6)', scrollTrigger: { trigger: s, start: 'center 70%', once: true } });
-    }
   }
 
   /* ── the ridge: wide emblem bars rise out of the ground, the photograph drifts inside them ── */
@@ -836,18 +953,21 @@
     });
   }
 
-  /* ── About layers: each box opens from its top edge down, one after another, photo first; their words follow ── */
+  /* ── the layers: the four boxes stand on one line and step down in height; as the section settles they rise
+        out of that line one after another, photo first, like a staircase being drawn, and each box's
+        words follow it up ── */
   function layers() {
     $$('[data-layers]').forEach(row => {
       if (!OK || RM) return;
       const boxes = $$('.ly-box', row), words = $$('.ly-t, .ly-p', row);
+      G.set(boxes, { clipPath: 'inset(100% 0% 0% 0%)' });
+      G.set(words, { autoAlpha: 0, y: 22 });
       const tl = G.timeline({ paused: true })
-        .fromTo(boxes, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.05, ease: 'power3.inOut', stagger: 0.09 }, 0)
-        .fromTo(words, { autoAlpha: 0, y: -14 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: E, stagger: 0.06 }, 0.4);
-      // plays every time the row comes into view, from above or below; rewinds once it is fully off screen.
-      // Both are measured after the hero's pin so its held distance is counted
-      ST.create({ trigger: row, start: 'top 78%', end: 'bottom 22%', refreshPriority: -1, onEnter: () => tl.restart(), onEnterBack: () => tl.restart() });
-      ST.create({ trigger: row, start: 'top bottom', end: 'bottom top', refreshPriority: -1, onLeave: () => tl.pause(0), onLeaveBack: () => tl.pause(0) });
+        .to(boxes, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.out', stagger: 0.12 }, 0)
+        .to(words, { autoAlpha: 1, y: 0, duration: 0.8, ease: E, stagger: 0.07 }, 0.35);
+      // plays once, when the row is well inside the screen (on Home, as the section settles over the film), and
+      // then stays open: scrolling back up never closes it
+      ST.create({ trigger: row, start: 'top 45%', once: true, refreshPriority: -1, onEnter: () => tl.play(0) });
     });
   }
 
@@ -863,21 +983,75 @@
     return tl;
   }
 
-  /* ── values: photographs side by side; the one you point at or press opens; they rise in a wave on arrival ── */
-  /* ── our values: the panels stick and stack; as each one rises it pushes the one beneath back,
-     tilting it away on a slight diagonal and dimming it, and its own photo settles from a slight zoom ── */
+  /* ── our values: a bento grid around the heading (see the CSS) ── */
   function values() {
-    $$('[data-vstack]').forEach(list => {
-      if (!OK || RM) return;
-      const items = $$('.vs', list);
-      if (items[1]) ST.create({ trigger: items[1], start: 'top bottom', endTrigger: list, end: 'bottom top', toggleClass: { targets: list, className: 'is-deep' } });
-      items.forEach((it, i) => {
-        const img = $('.vs-ph img', it), next = items[i + 1];
-        if (img && i > 0) G.fromTo(img, { scale: 1.08 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: it, start: 'top bottom', end: 'top top', scrub: true } });
-        if (!next) return;
-        G.timeline({ scrollTrigger: { trigger: next, start: 'top bottom', end: 'top top', scrub: true } })
-          .fromTo($('.vs-card', it), { scale: 1, rotationX: 0, rotationZ: 0 }, { scale: 0.7, rotationX: 30, rotationZ: -2.3, ease: 'none' }, 0)
-          .fromTo($('.vs-shade', it), { opacity: 0 }, { opacity: 1, ease: 'none' }, 0);
+    $$('[data-values]').forEach(sec => {
+      const cards = $$('.val', sec), head = $('.vals-top h2', sec), aside = $('.vals-top .sec-aside', sec);
+      if (!cards.length || !OK || RM) return;
+      const layers = cards.map(c => $$(':scope > :is(img,.val-deco)', c));
+      const text = cards.map(c => $$(':scope > :is(h3,p)', c));
+      const mm = G.matchMedia();
+      // wide: the heading rises first, then the tiles open one after another out of the edge that faces it (the
+      // ones touching the middle first, the side columns after), each photo or light settling inside its tile and
+      // its words following
+      mm.add('(min-width: 901px)', () => {
+        const split = window.SplitText && head ? new SplitText(head, { type: 'words', mask: 'words' }) : null;
+        const words = split ? split.words : [head];
+        // grid order: Professionalism, Respect, Commitment, Integration, Growth, Synergy, Agility
+        const shut = ['inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 100%)', 'inset(0% 0% 0% 100%)', 'inset(0% 100% 0% 0%)', 'inset(0% 0% 100% 0%)', 'inset(0% 100% 0% 0%)', 'inset(0% 0% 100% 0%)'];
+        const order = [0, 4, 6, 1, 3, 2, 5];
+        G.set(words, { yPercent: 110 });
+        G.set(aside, { autoAlpha: 0, y: 16 });
+        cards.forEach((c, i) => G.set(c, { clipPath: shut[i] }));
+        G.set(layers.flat(), { scale: 1.25 });
+        G.set(text.flat(), { autoAlpha: 0, y: 18 });
+        const tl = G.timeline({ paused: true })
+          .to(words, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09 }, 0)
+          .to(aside, { autoAlpha: 1, y: 0, duration: 0.8, ease: E }, 0.35);
+        order.forEach((i, k) => {
+          const at = 0.6 + k * 0.11;
+          // the hover reads the CSS scale and translate, so each tween hands those back once it lands
+          tl.to(cards[i], { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.25, ease: 'expo.inOut', clearProps: 'clipPath' }, at)
+            .to(layers[i], { scale: 1, duration: 1.7, ease: 'expo.out', clearProps: 'transform,scale,translate,rotate' }, at + 0.1)
+            .to(text[i], { autoAlpha: 1, y: 0, duration: 0.75, ease: E, stagger: 0.07, clearProps: 'transform,translate,opacity,visibility' }, at + 0.7);
+        });
+        // scrolling stops while the entrance plays, so the tiles can't be scrolled past before they open: the grid
+        // eases to the middle of the screen, holds, and the page lets go once the last tile is in. Arriving from
+        // far away (a reload further down, a jump link) it just plays where it is
+        const grid = $('.vals-pin > .wrap', sec);
+        tl.add(() => stopScroll(false), 2.5);
+        ST.create({ trigger: grid, start: 'center 58%', once: true, onEnter: self => {
+          const near = Math.abs(self.scroll() - self.start) < innerHeight * 0.6;
+          if (near && lenis) {
+            stopScroll(true);
+            lenis.scrollTo(grid, { offset: -(innerHeight - grid.offsetHeight) / 2 - 20, duration: 0.7, force: true, lock: true });
+          }
+          tl.play(0);
+          if (!near) tl.progress(1);
+        } });
+        // a very small lean toward the pointer, eased back when it leaves
+        const off = [];
+        if (matchMedia('(hover: hover) and (pointer: fine)').matches) cards.forEach(c => {
+          G.set(c, { transformPerspective: 1400 });
+          const rx = G.quickTo(c, 'rotationX', { duration: 0.6, ease: 'power3.out' });
+          const ry = G.quickTo(c, 'rotationY', { duration: 0.6, ease: 'power3.out' });
+          const move = e => {
+            const r = c.getBoundingClientRect();
+            ry(((e.clientX - r.left) / r.width - 0.5) * 4);
+            rx(-((e.clientY - r.top) / r.height - 0.5) * 4);
+          };
+          const leave = () => { rx(0); ry(0); };
+          c.addEventListener('pointermove', move); c.addEventListener('pointerleave', leave);
+          off.push(() => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); });
+        });
+        return () => { if (split) split.revert(); off.forEach(f => f()); };
+      });
+      // narrow: the tiles stack; each rises in as it arrives and its photo drifts as the page moves
+      mm.add('(max-width: 900px)', () => {
+        cards.forEach(c => G.from(c, { autoAlpha: 0, y: 36, duration: 0.9, ease: E, scrollTrigger: { trigger: c, start: 'top 90%', once: true } }));
+        G.from([head, aside], { autoAlpha: 0, y: 24, duration: 0.9, ease: E, stagger: 0.1, scrollTrigger: { trigger: sec, start: 'top 80%', once: true } });
+        $$('.val img', sec).forEach(img => G.fromTo(img, { yPercent: -7 }, { yPercent: 7, ease: 'none',
+          scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
       });
     });
   }
@@ -969,7 +1143,10 @@
             clipPath: wide ? `inset(0px 0px 0px 0px round ${rr}px)` : right ? `inset(0px 0px 0px 4px round ${rr}px)` : `inset(0px 4px 0px 0px round ${rr}px)`, ease: 'power2.inOut',
             scrollTrigger: { trigger: c, start: 'top bottom', end: 'top 45%', scrub: 0.6 }
           }));
-          if (img) tweens.push(G.fromTo(img, { scale: 1.08, yPercent: -3 }, { scale: 1.08, yPercent: 3, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: 0.7 } }));
+          // parallax: the photo travels slower than its frame and settles from a closer crop as the card passes
+          // (the slack of the scale always covers the travel, so no edge shows); the right column runs a little
+          // slower again, so the two sides of a row move against each other inside frames that stay aligned
+          if (img) tweens.push(G.fromTo(img, { scale: 1.26, yPercent: right ? -8 : -6 }, { scale: 1.16, yPercent: right ? 8 : 6, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: 1 } }));
         });
       };
       // DEMO ONLY, remove before launch: the 1 / 2 / 2+ switch, remembered between visits
@@ -1150,7 +1327,7 @@
       // the corner tile reaches down to the rule under the top row, so the two meet
       if (talk && row1) talk.style.height = Math.round(row1.getBoundingClientRect().bottom - f.getBoundingClientRect().top) + 'px';
       const cs = getComputedStyle(f);
-      const rest = wrap.offsetHeight + base.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(getComputedStyle(brand).paddingTop) + 2;
+      const rest = wrap.offsetHeight + base.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(getComputedStyle(brand).paddingTop) + parseFloat(getComputedStyle(brand).paddingBottom) + 2;
       f.style.setProperty('--foot-rest', rest + 'px');
     };
     fit();
@@ -1164,18 +1341,31 @@
       b.addEventListener('click', () => { set(!row.classList.contains('is-open')); softRefresh(); });
       PH.addEventListener('change', () => set(row.classList.contains('is-open')));
     });
-    // the Let's Talk tile owns the footer's top corner, so the header steps away once the footer reaches it
+    // the header stops being sticky at the footer: the footer's top edge pushes it up and off the screen as it scrolls
+    // in, so the header leaves with the page (and comes back down the same way on the way up)
     const hdr = $('.hdr');
-    if (hdr && ST) ST.create({ trigger: f, start: 'top 80px', end: 'bottom top', onToggle: self => hdr.classList.toggle('is-foot', self.isActive) });
+    if (hdr) {
+      const push = () => {
+        const h = parseFloat(getComputedStyle(H).getPropertyValue('--hdr')) || 92;
+        const y = Math.min(0, Math.round(f.getBoundingClientRect().top - h));
+        hdr.style.setProperty('--foot-push', y + 'px');
+        hdr.classList.toggle('is-foot', y <= -h);
+      };
+      push();
+      if (ST) ST.create({ trigger: f, start: 'top bottom', end: 'bottom top', onUpdate: push, onToggle: push, onRefresh: push });
+      else addEventListener('scroll', push, { passive: true });
+    }
     let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); ST && ST.refresh(); }, 150); });
     if (OK && !RM) {
-      const letters = $$('.foot-word path', f), mid = (letters.length - 1) / 2;
+      const letters = $$('.foot-word .l', f), sub = $$('.foot-word .p', f), mid = (letters.length - 1) / 2;
       const tl = G.timeline({ scrollTrigger: { trigger: brand, start: 'top bottom', end: 'max', scrub: 0.8 } });
       letters.forEach((l, i) => {
         const off = i - mid;
         tl.fromTo(l, { yPercent: 104, xPercent: off * 22, scaleY: 1.25 },
           { yPercent: 0, xPercent: 0, scaleY: 1, ease: 'power1.out', duration: 1 }, Math.abs(off) * 0.22);
       });
+      // PROPERTIES, under the B, slides up letter by letter once the big letters have nearly landed
+      if (sub.length) tl.fromTo(sub, { yPercent: 140, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, ease: 'power2.out', duration: 0.4, stagger: 0.03 }, 0.95);
     }
     const top = $('[data-to-top]', f);
     if (top) top.addEventListener('click', () => (lenis && !RM ? lenis.scrollTo(0, { duration: 1.6 }) : scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' })));
@@ -1210,7 +1400,9 @@
     const after = [];
     pages.forEach(fn => { try { const r = fn({ G, ST, OK, RM, FINE, E, $, $$, d, H, lenis, scrollToEl, softRefresh, windowTimeline, hwinTimeline, stopScroll, noOrphans }); if (typeof r === 'function') after.push(r); } catch (err) { console.error(err); } });
     const playHero = heroHome();
+    aboutH(); // after the hero, so its scroll positions count the hero's pin
     projects();
+    stackCards(); // after the hero and About, so the stack's positions count both
     if (OK) { sortTriggers(); ST.refresh(); } // measure while the H (or the intro) still covers the page
     if (jumpTo) {
       const y = jumpTo.getBoundingClientRect().top + scrollY - (parseInt(getComputedStyle(H).getPropertyValue('--hdr')) || 84);

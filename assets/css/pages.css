@@ -374,6 +374,7 @@ fieldset.is-bad legend{color:var(--copper)}
 /* ── MEDIA ── */
 .md{padding-block-end:var(--sec)}
 .md-tabs{margin:0 auto clamp(40px,5vw,72px)}
+.md-tabs .tab{text-transform:uppercase;letter-spacing:.06em}
 .feat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);row-gap:28px;align-items:end;margin-block-end:clamp(72px,8vw,128px)}
 .feat[hidden]{display:none}
 .feat-ph{grid-column:1/span 8;aspect-ratio:16/10;border-radius:4px}
@@ -564,7 +565,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .fbadge-s{font-size:10.5px}
 /* section labels become bracketed on this page, without the HIDAB emblem */
 [data-page=forms] main .eyebrow{position:relative;gap:0;padding-inline:0;font-weight:600;width:max-content;max-width:100%}
-[data-page=forms] main .eyebrow svg,[data-page=forms] main .eyebrow .emb,[data-page=forms] main .eyebrow-i{display:none}
+[data-page=forms] main .eyebrow svg,[data-page=forms] main .eyebrow .emb{display:none}
 
 /* hero: navy, the photo seen through the perforated system, the wordmark at the foot */
 .fh{position:relative;min-height:max(100svh,700px);background:#244158;color:#DEDEDE;overflow:hidden}
@@ -724,8 +725,8 @@ fieldset.is-bad legend{color:var(--copper)}
 .fx-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 52%}
 .fx-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,31,37,.82) 0%,rgba(10,31,37,.42) 40%,rgba(10,31,37,0) 70%),linear-gradient(to bottom,rgba(10,31,37,.36),rgba(10,31,37,0) 22%)}
 .fx-dots{--p:clamp(44px,5.2vw,84px);--r:calc(var(--p)*.24);position:absolute;inset:-2px;background:#DEDEDE;
-  -webkit-mask:radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p);
-  mask:radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p)}
+  -webkit-mask:linear-gradient(rgb(0 0 0/var(--capa,1)),rgb(0 0 0/var(--capa,1))) 0 0/100% var(--cap,0px) no-repeat,radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p);
+  mask:linear-gradient(rgb(0 0 0/var(--capa,1)),rgb(0 0 0/var(--capa,1))) 0 0/100% var(--cap,0px) no-repeat,radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p)}
 .fx-badge{position:absolute;inset-block-start:50%;inset-inline-start:50%;z-index:2;display:grid;place-items:center;width:clamp(200px,24vw,380px);aspect-ratio:1;translate:-50% -50%;background:var(--navy);color:#DEDEDE}
 .fx-badge .forms-logo{width:64%;height:auto}
 .fx-badge i{position:absolute;width:7.5%;aspect-ratio:1;border-radius:50%;background:var(--mist)}
@@ -901,6 +902,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .uh-cap{display:grid;justify-items:center;gap:14px;text-align:center}
 .uh-t{font-size:clamp(22px,1.6vw,26px);font-weight:400;letter-spacing:-.005em;line-height:1.2}
 .uh-t button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.uh-t a{color:inherit}
 .uh-m{font-size:16px;line-height:1.6;color:rgba(10,31,37,.78)}
 .uh-foot{position:relative;margin:40px var(--gut) 0;display:flex;align-items:center;gap:18px;font-size:13px;color:rgba(10,31,37,.6)}
 .uh-n b{color:#0A1F25;font-weight:600}
@@ -1520,7 +1522,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .cr-ban::before{content:"";position:absolute;inset:0 calc(50% - 50vw);z-index:-1;
   background:linear-gradient(to bottom,rgba(20,12,8,.62),rgba(20,12,8,.42) 45%,rgba(20,12,8,.62)),
     url("../img/lounge-afternoon.webp") center 42%/cover no-repeat,#3A2116}
-.cr-ban .eyebrow,.cr-ban .eyebrow-i{color:#F6F5F1}
+.cr-ban .eyebrow{color:#F6F5F1}
 .cr-ban .phero-sub{color:rgba(246,245,241,.82)}
 /* department copy: icon, spinner and checkmark share one spot */
 .deps--cards .dep-copy{display:grid;place-items:center}
@@ -1574,3 +1576,193 @@ fieldset.is-bad legend{color:var(--copper)}
 .lm-ml .maplibregl-ctrl-attrib{background:rgba(243,240,234,.75);font-size:10px}
 @media (min-width:901px){.lm--g.is-ml .lm-gm{right:calc(var(--gut) + 56px)}}
 @media (max-width:900px){.lm--g.is-ml .lm-ml.maplibregl-map{position:relative;inset:auto;height:420px}}
+
+/* ── FORMS unit pages (forms-offices, -clinics, -retail, -dining): pages of FORMS, in its palette, with the
+      crumb back through FORMS and its section bar opening on "Back to FORMS" from the first screen ── */
+.unit{--mustard:#D2AA50}
+/* hero: the name large on the left, the photo standing on the right */
+.uph{padding-block:calc(var(--hdr) + 10px) clamp(28px,3vw,48px)}
+/* the section bar sits on the bottom edge from the first screen, so the hero ends above it */
+.uph-in{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);min-height:calc(100svh - var(--hdr) - 10px - clamp(28px,3vw,48px))}
+.uph-copy{grid-column:1/span 5;grid-row:1;align-self:center;padding-block:76px 8px;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.uph-b{display:flex;gap:8px;margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#244158}
+.uph-b span{color:var(--line-2)}
+.uph-h{margin:clamp(14px,1.6vw,22px) 0 0;font-size:clamp(56px,6.8vw,124px);font-weight:500;letter-spacing:-.045em;line-height:.92}
+.uph-ln{display:block;overflow:hidden;padding-block-end:.08em;margin-block-end:-.08em}
+.uph-ln>span{display:inline-block}
+.uph-lead{max-width:24em;margin:clamp(16px,1.8vw,26px) 0 0;font-size:clamp(18px,1.4vw,22px);line-height:1.4;font-weight:500;text-wrap:pretty}
+.uph-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-block-start:clamp(22px,2.4vw,34px)}
+.uph-facts{align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:8px;margin:clamp(32px,4vw,56px) 0 0;border-block-start:1px solid var(--line-2)}
+.uph-facts div{display:grid;gap:6px;align-content:start;padding-block-start:16px}
+.uph-facts dt,.uspec-list dt{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.uph-facts dd{margin:0;font-size:clamp(15px,1.15vw,18px);font-weight:500}
+.uph-ph{grid-column:7/-1;grid-row:1;position:relative;margin:0;min-height:440px;border-radius:var(--r-l);overflow:hidden;background:#B6BCC5}
+.uph-ph img{position:absolute;inset:-6% 0;width:100%;height:112%;max-width:none;object-fit:cover}
+
+/* the photo picked on FORMS grows from its card straight into this hero's frame: the FORMS page fades away under
+   it (the header stays), the unit page opens with the photo already in place */
+.ufly{position:fixed;top:0;left:0;width:100%;height:100%;z-index:260;overflow:hidden;pointer-events:none;background:#B6BCC5}
+.ufly img{position:absolute;left:0;top:-6%;width:100%;height:112%;max-width:none;object-fit:cover}
+.ufly-cover{position:fixed;inset:0;z-index:99;background:#DEDEDE;pointer-events:none}
+html.is-flying .uph-ph,html.is-flying .uph-copy,html.is-flying .uback{visibility:hidden}
+html.is-returning .uh-ph{visibility:hidden}
+
+/* overview: the statement lights up word by word; the story, then what comes with every unit */
+.uov-in{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);row-gap:clamp(36px,4.5vw,64px)}
+.uov-aside{grid-column:1/span 3}
+.uov-st{grid-column:4/-1;max-width:23em;margin:0;font-size:clamp(28px,3.1vw,50px);font-weight:500;letter-spacing:-.025em;line-height:1.14;text-wrap:pretty}
+.uov-body{grid-column:4/span 6;display:grid;gap:16px;align-content:start;font-size:clamp(16px,1.1vw,18px);line-height:1.55;color:var(--muted)}
+.uov-body p{margin:0}
+.pl-i{font-family:var(--f-serif);font-weight:700;font-size:15px;color:#244158}
+
+/* spaces: one photo holds still while the rooms are read beside it, and changes to the one in view */
+[data-page=forms] main>.usp.sec-alt{margin:0;border-radius:0;background:#fff}
+[data-page=forms] main>.usp.sec-alt .wrap{padding-inline:var(--gut)}
+.usp-top{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+.usp-top>.eyebrow,.usp-top>.h2{grid-column:1/-1;justify-self:center}
+.usp-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);margin-block-start:clamp(40px,5vw,72px)}
+.usp-ph{grid-column:1/span 6;position:sticky;inset-block-start:calc(var(--hdr) + 24px);align-self:start;height:min(calc(100svh - var(--hdr) - 130px),760px);margin:0;border-radius:var(--r-l);overflow:hidden;background:#0A1F25}
+.usp-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;scale:1.08;transition:opacity .9s var(--ease),scale 1.6s var(--ease)}
+.usp-ph img.is-on{opacity:1;scale:1}
+.usp-c{position:absolute;inset-block-end:16px;inset-inline-start:16px;padding:6px 12px;border-radius:999px;background:rgba(10,31,37,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#DEDEDE;font-size:13px}
+.usp-c b{font-weight:500}
+.usp-list{grid-column:8/-1;margin:0;padding:0;list-style:none}
+.usp-r{display:grid;align-content:center;gap:12px;min-height:min(56svh,460px);padding-block:32px;border-block-start:1px solid var(--line-2);opacity:.35;transition:opacity .6s var(--ease)}
+.usp-r.is-on{opacity:1}
+.usp-n{font-family:var(--f-serif);font-weight:700;font-size:clamp(44px,4vw,64px);line-height:.9;color:#244158}
+.usp-h{margin:0;font-size:clamp(26px,2.4vw,38px);font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.usp-p{max-width:26em;margin:0;font-size:clamp(16px,1.1vw,18px);line-height:1.5;color:var(--muted)}
+.usp-m{display:none}
+.no-js .usp-r,.rm .usp-r{opacity:1}
+
+/* floor plans: the three sizes as tabs over one large drawing on dotted paper; the rooms listed under it.
+   Each plan is a still drawing, like a printed sheet */
+.pl{margin-block-start:clamp(36px,4.5vw,64px)}
+/* the sizes read as plain text on one rule; the chosen one is in ink with a short bar under it */
+.pl-bar{margin-block-end:22px}
+.pl-tabs{display:flex;gap:clamp(28px,3.4vw,56px);border-block-end:1px solid var(--line-2)}
+.pl-tab{position:relative;display:flex;align-items:baseline;gap:10px;padding:0 0 16px;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;transition:color .35s var(--ease)}
+.pl-tab span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.pl-tab b{font-size:clamp(20px,1.7vw,26px);font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.pl-tab::after{content:"";position:absolute;inset-inline:0;inset-block-end:-1px;height:2px;background:#0A1F25;transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+.pl-tab[aria-selected=true]{color:var(--ink)}
+.pl-tab[aria-selected=true]::after{transform:none}
+@media (hover:hover) and (pointer:fine){.pl-tab[aria-selected=false]:hover{color:var(--ink)}}
+.pl-tab:focus-visible{outline:2px solid #244158;outline-offset:4px}
+.pl-list[hidden],.pl-pane[hidden]{display:none}
+.pl-paper{position:relative;height:clamp(380px,54svh,560px);border-radius:var(--r-l);overflow:hidden;background:#F2F2F0 radial-gradient(circle,rgba(10,31,37,.16) 1px,transparent 1.5px) 0 0/22px 22px}
+/* the rooms read as a schedule under the sheet: number and name on a rule, the area set large beneath */
+.pl-keys{margin-block-start:clamp(36px,3.4vw,56px)}
+.pl-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--col);row-gap:8px;margin:0;padding:0;list-style:none}
+.pl-list li{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;row-gap:14px;padding-block:18px 22px;border-block-start:1px solid var(--line-2)}
+.pl-rn{font-weight:500}
+.pl-ra{grid-column:1/-1;font-size:clamp(24px,2vw,32px);font-weight:500;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.pl-rn em{margin-inline-start:6px;font-style:normal;font-size:12px;font-weight:500;color:var(--muted)}
+.pl-note{max-width:40em;margin:clamp(20px,2vw,28px) 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.pl-pane{--px:clamp(24px,3vw,52px);--pt:clamp(24px,3vw,52px);--pb:clamp(24px,3vw,52px);position:absolute;inset:0}
+.pl-svg{position:absolute;inset-block-start:var(--pt);inset-inline-start:var(--px);display:block;width:calc(100% - 2 * var(--px));height:calc(100% - var(--pt) - var(--pb));overflow:visible;font-family:inherit}
+.pl-r{fill:#F2F2F0}
+.pl-t{fill:var(--hatch)}
+.pl-hl{stroke:rgba(10,31,37,.22)}
+.pl-walls rect,.pl-walls path{fill:none;stroke:#0A1F25;stroke-linejoin:miter}
+.pl-walls .pl-dash{stroke:#244158;stroke-dasharray:.006 .008}
+.pl-gap{stroke:#F2F2F0}
+.pl-door{fill:none;stroke:#0A1F25}
+.pl-glass{stroke:#244158}
+.pl-entry{fill:none;stroke:#244158;stroke-linecap:round;stroke-linejoin:round}
+.pl-k{fill:#244158;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.pl-n{fill:#0A1F25;font-weight:500;letter-spacing:-.01em}
+.pl-a{fill:#34434F}
+.pl-no circle{fill:#0A1F25}
+.pl-no text{fill:#DEDEDE;font-weight:600}
+.pl-dim line{stroke:#34434F}
+.pl-dim text{fill:#34434F;font-weight:500}
+.pl-legend{position:absolute;inset-block-end:18px;inset-inline:22px;display:flex;justify-content:space-between;align-items:center;gap:18px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.pl-north{display:flex;align-items:center;gap:6px}
+.pl-north svg{width:14px;height:14px;fill:#244158}
+
+/* specifications: the label holds on the left, the detail in two columns */
+.uspec-in{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);row-gap:40px}
+.uspec-top{grid-column:1/span 4;position:sticky;inset-block-start:calc(var(--hdr) + 24px);align-self:start;display:grid;gap:20px;justify-items:start}
+.uspec-top .h2,.uspec-top .sec-aside{margin:0}
+.uspec-list{grid-column:6/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--col);margin:0}
+.uspec-list div{display:grid;gap:8px;padding-block:20px 22px;border-block-start:1px solid var(--line-2)}
+.uspec-list dd{margin:0;font-size:clamp(18px,1.5vw,24px);font-weight:500;letter-spacing:-.01em}
+
+/* the other unit types, as navy wayfinding panels */
+.umo-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block-start:clamp(32px,4vw,56px)}
+.umo{position:relative;display:grid;gap:16px;padding:10px 10px 20px;border-radius:var(--r-l);background:#244158;color:#DEDEDE;transition:background .5s var(--ease)}
+.umo-ph{position:relative;aspect-ratio:4/3;border-radius:calc(var(--r-l) - 6px);overflow:hidden;background:#1B3346}
+.umo-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:scale 1.2s var(--ease)}
+.umo-cap{display:grid;gap:4px;padding-inline:10px 64px}
+.umo-t{font-size:clamp(22px,1.8vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.umo-m{font-size:14px;color:#D2AA50}
+.umo-go{position:absolute;inset-inline-end:20px;inset-block-end:20px;display:grid;place-items:center;width:42px;height:42px;border-radius:6px;background:#D2AA50;color:#0A1F25;overflow:hidden}
+.umo-go svg{width:16px;height:16px;transition:translate .5s var(--ease)}
+@media (hover:hover) and (pointer:fine){
+  .umo:hover{background:#2B4C66}
+  .umo:hover .umo-ph img{scale:1.05}
+  .umo:hover .umo-go svg{translate:3px 0}
+}
+
+/* the way back to FORMS: a navy pill that rides just under the header for the whole page. Its rail takes no
+   height, so the pill floats over each section; it sits above the header's blur so it stays sharp, and gives way
+   while the menu is open */
+.uback-rail{position:sticky;inset-block-start:calc(var(--hdr) + 4px);z-index:101;height:0;pointer-events:none}
+.uback{display:inline-flex;align-items:center;gap:12px;height:48px;padding-inline:6px 18px;border-radius:8px;background:#0A1F25;color:#DEDEDE;white-space:nowrap;pointer-events:auto;outline:1px solid rgba(222,222,222,.12);outline-offset:-1px;box-shadow:0 14px 30px -14px rgba(10,31,37,.55);transition:background .3s var(--ease),opacity .35s var(--ease),visibility .35s,transform .45s var(--ease)}
+.uback-i{display:grid;place-items:center;width:36px;height:36px;border-radius:5px;background:#D2AA50;color:#0A1F25;overflow:hidden}
+.uback-i svg{width:15px;height:15px;rotate:180deg;transition:translate .45s var(--ease)}
+.uback-t{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;color:rgba(222,222,222,.72)}
+.uback-t .fnav-logo{height:18px;color:#DEDEDE}
+@media (hover:hover) and (pointer:fine){.uback:hover{background:#163240}.uback:hover .uback-i svg{translate:-3px 0}}
+.uback:focus-visible{outline:2px solid #D2AA50;outline-offset:3px}
+html:has(.hdr.menu-open) .uback,.uback-rail.is-off .uback{opacity:0;visibility:hidden}
+.uback-rail.is-off .uback{transform:translateY(-10px)}
+/* the bar names the unit where FORMS shows its wordmark */
+.fnav-u{font-size:15px;font-weight:500;letter-spacing:-.01em;color:#DEDEDE;white-space:nowrap}
+
+@media (max-width:1100px){
+  .uov-body{grid-column:4/span 9}
+}
+@media (max-width:900px){
+  .uph-in{min-height:0}
+  .uph-copy,.uph-ph{grid-column:1/-1}
+  .uph-ph{grid-row:1;min-height:0;aspect-ratio:4/3}
+  .uph{padding-block-start:calc(var(--hdr) + 64px)}
+  .uph-copy{grid-row:2;margin-block-start:28px;padding-block:0;align-self:start}
+  .uph-facts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}
+  .uov-aside,.uov-st,.uov-body{grid-column:1/-1}
+  .usp-ph{display:none}
+  .usp-list{grid-column:1/-1}
+  .usp-r{min-height:0;opacity:1;padding-block:24px 32px}
+  .usp-m{display:block;position:relative;margin:0 0 8px;aspect-ratio:4/3;border-radius:var(--r-l);overflow:hidden;background:#0A1F25}
+  .usp-m img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pl-tabs{justify-content:space-between;gap:12px}
+  .pl-paper{height:auto;aspect-ratio:4/3}
+  .pl-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .uspec-top,.uspec-list{grid-column:1/-1}
+  .uspec-top{position:static}
+  .umo-row{grid-template-columns:minmax(0,1fr)}
+  .umo-ph{aspect-ratio:16/10}
+}
+@media (max-width:640px){
+  .uph{padding-block-end:32px}
+  .uph-h{font-size:clamp(56px,17vw,88px)}
+  .uph-lead{font-size:18px}
+  .uph-cta .cta{flex:1 1 100%;justify-content:space-between}
+  .uov-st{font-size:24px;line-height:1.2}
+  .usp-n{font-size:40px}
+  .usp-h{font-size:24px}
+  .pl-tab{flex-direction:column;gap:4px;padding-block-end:12px}
+  .pl-tab b{font-size:19px}
+  .pl-pane{--px:18px;--pt:18px;--pb:18px}
+  .pl-legend{inset-inline:14px;inset-block-end:12px}
+  .uspec-list{grid-template-columns:minmax(0,1fr)}
+  .uback{height:44px;gap:10px;padding-inline:5px 14px}
+  .uback-i{width:34px;height:34px}
+  .uback-t{font-size:13px}
+  .uback-t .fnav-logo{height:16px}
+  .uph{padding-block-start:calc(var(--hdr) + 60px)}
+  .pl-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pl-ra{font-size:22px}
+}
