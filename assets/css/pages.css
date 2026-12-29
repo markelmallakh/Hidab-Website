@@ -1479,6 +1479,10 @@ fieldset.is-bad legend{color:var(--copper)}
 .deps--cards .dep-copy svg{width:15px;height:15px}
 @media (hover:hover) and (pointer:fine){.deps--cards .dep-copy:hover{background:var(--ink);color:var(--bone);text-decoration:none}}
 @media (max-width:900px){.deps.deps--cards{grid-template-columns:1fr 1fr}}
+.dep-dir{display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.dep-dir svg{width:12px;height:12px;flex:none;transition:translate .3s var(--ease)}
+@media (hover:hover) and (pointer:fine){.dep-dir:hover svg{translate:2px -2px}}
+.dep-v{display:inline-flex;align-items:center;min-height:34px;font-size:15px;font-weight:500}
 
 /* contact: the family photo behind the hero, dimmed on the left so the heading and the glass card read */
 .ct--tone::before{background:
