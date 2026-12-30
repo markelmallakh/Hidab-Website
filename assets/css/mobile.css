@@ -248,6 +248,7 @@
   .chips .chip{min-height:44px}
   .phero-l a{padding-block:13px;margin-block:-13px}
   .tel-in,.dep-mail>a{display:inline-block;padding-block:11px;margin-block:-11px}
+  .dep-mail>a.dep-dir{display:inline-flex}
   .dep-copy{width:44px;height:44px}
   .uh-t>button{min-height:44px}
   .alink{padding-block:7px}
@@ -474,12 +475,13 @@
   .deps--cards .dep-copy{width:30px;height:30px}
 }
 
-/* home about on phones: headline and button centred over the H, the statement under it */
+/* home about on phones: headline centred over the H, the statement and button under it */
 @media (max-width:640px){
   .ah-tl{justify-items:center;text-align:center}
   .ah-tl .eyebrow{justify-self:center}
   .ah-h2{font-size:32px}
   .ah-br{justify-items:center}
+  .ah-tl>[data-ah-cta]{align-self:center}
   .ah-lede{text-align:center;font-size:18px}
   .ah-bars{--g:5px}
 }

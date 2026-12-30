@@ -4,6 +4,9 @@
 (() => {
   'use strict';
   const d = document, H = d.documentElement;
+  // the Arabic site (ar/) reads right to left: sideways motion runs the other way, and T() picks the Arabic line
+  const RTL = H.dir === 'rtl', S = RTL ? -1 : 1;
+  const T = (en, ar) => H.lang === 'ar' ? ar : en;
   const $ = (s, c = d) => c.querySelector(s);
   const $$ = (s, c = d) => [...c.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -545,7 +548,7 @@
     if (vid && RM) { vid.removeAttribute('autoplay'); vid.pause(); }
     if (!OK || RM) return;
     const title = $('[data-hero-title]', hero);
-    const split = window.SplitText ? new SplitText(title, { type: 'chars,words', mask: 'words', wordsClass: 'hw' }) : null;
+    const split = window.SplitText ? new SplitText(title, { type: RTL ? 'words' : 'chars,words', mask: 'words', wordsClass: 'hw' }) : null;
     // built paused, before the intro or the page transition opens, so every piece already waits at its start
     const tl = G.timeline({ paused: true });
     // the window opening onto the film; with the intro on, the intro runs it itself, so the film fills the screen
@@ -556,7 +559,8 @@
       .fromTo('[data-hero-media]', { scale: 1.3 }, { scale: 1, duration: 2.6, ease: E, immediateRender: true }, 0);
     if (introOn) { G.set(frame, { clipPath: 'inset(6% 5% 6% 5% round 32px)' }); G.set('[data-hero-media]', { scale: 1.3 }); }
     else tl.add(openFrame(1.8), 0);
-    tl.fromTo(split ? split.chars : title, { yPercent: 150 }, { yPercent: 0, duration: 1.3, ease: E, stagger: 0.035, immediateRender: true, onComplete: () => split && split.revert() }, 0.75)
+    // Arabic letters join, so the Arabic title rises word by word, never letter by letter
+    tl.fromTo(split ? (RTL ? split.words : split.chars) : title, { yPercent: 150 }, { yPercent: 0, duration: 1.3, ease: E, stagger: 0.035, immediateRender: true, onComplete: () => split && split.revert() }, 0.75)
       .fromTo('[data-hero-meta] > *', { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, ease: E, stagger: 0.1, immediateRender: true }, 1.05)
       .fromTo('[data-hero-card]', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ease: E, immediateRender: true }, 1.2)
       .fromTo('.hp li', { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E, stagger: 0.08, immediateRender: true, clearProps: 'opacity,visibility,transform' }, 1.4);
@@ -582,6 +586,8 @@
     const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
     // the headline is one line: aim into the G of "Grounds"; any other title falls back to the stem nearest the middle
     for (let n; (n = walk.nextNode());) for (let i = 0; i < n.data.length; i++) if (n.data[i] === 'G') chars.push([n, i]);
+    // Arabic letters join, so a letter drawn alone has the wrong shape: draw the words as they sit and find a stem in them
+    if (RTL) { const a = inkAim(fr, tr, cs, size, title); title.style.transform = keep; return a; }
     if (!chars.length) { const w2 = document.createTreeWalker(line, NodeFilter.SHOW_TEXT); for (let n; (n = w2.nextNode());) for (let i = 0; i < n.data.length; i++) if (/[Rinmhlbdpu]/.test(n.data[i])) chars.push([n, i]); }
     const mid = fr.left + fr.width / 2;
     let best = null, bestD = Infinity;
@@ -622,6 +628,48 @@
     return { s: Math.max(sx, sy) * 1.12, o: `${ox - tr.left}px ${oy - tr.top}px` };
   }
 
+  // the same aim for joined scripts: each word is drawn where it sits, and the tall upright strokes (alef, lam) are the
+  // stems; the one nearest the middle of the screen is grown into, with the same scale rule as above
+  function inkAim(fr, tr, cs, size, title) {
+    const words = $$('.ht', title), parts = words.length ? words : [title], pad = Math.ceil(size * 0.3);
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(tr.width) + pad * 2; c.height = Math.ceil(tr.height) + pad * 2;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    x.direction = cs.direction; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    const m = x.measureText(parts[0].textContent), asc = m.fontBoundingBoxAscent || size * 0.95, dsc = m.fontBoundingBoxDescent || size * 0.3;
+    parts.forEach(p => {
+      const b = p.getBoundingClientRect();
+      x.fillText(p.textContent.trim(), b.left - tr.left + pad, b.top - tr.top + pad + (b.height - (asc + dsc)) / 2 + asc);
+    });
+    const W = c.width, Hc = c.height, px = x.getImageData(0, 0, W, Hc).data;
+    const on = (i, j) => px[(j * W + i) * 4 + 3] > 128;
+    // the longest upright run of ink in every column; columns with a tall run side by side make one stem
+    const tall = size * 0.42, stems = [];
+    let cur = null;
+    for (let i = 0; i < W; i++) {
+      let best = 0, bt = 0, run = 0;
+      for (let j = 0; j < Hc; j++) { if (on(i, j)) { run++; if (run > best) { best = run; bt = j - run + 1; } } else run = 0; }
+      if (best >= tall) { if (!cur) stems.push(cur = { l: i, r: i, t: bt, b: bt + best - 1 }); else { cur.r = i; cur.t = Math.max(cur.t, bt); cur.b = Math.min(cur.b, bt + best - 1); } }
+      else cur = null;
+    }
+    const keep = stems.filter(s => s.r - s.l >= 2 && s.b - s.t >= tall * 0.8);
+    if (!keep.length) return { s: 40, o: '50% 50%' };
+    const mid = fr.left + fr.width / 2, toX = i => tr.left + i - pad;
+    keep.sort((a, b) => Math.abs(toX((a.l + a.r) / 2) - mid) - Math.abs(toX((b.l + b.r) / 2) - mid));
+    const s = keep[0], cx = Math.round((s.l + s.r) / 2), cy = Math.round((s.t + s.b) / 2);
+    let l = cx, r = cx, t = cy, b = cy;
+    while (l > 0 && on(l - 1, cy)) l--;
+    while (r < W - 1 && on(r + 1, cy)) r++;
+    while (t > 0 && on(cx, t - 1)) t--;
+    while (b < Hc - 1 && on(cx, b + 1)) b++;
+    const ox = tr.left + (l + r) / 2 - pad, oy = tr.top + cy - pad;
+    const half = Math.max(1, (r - l) / 2), up = Math.max(1, cy - t), down = Math.max(1, b - cy);
+    const fx = ox - fr.left, fy = oy - fr.top;
+    const sx = Math.max(fx, fr.width - fx) / half, sy = Math.max(fy / up, (fr.height - fy) / down);
+    return { s: Math.max(sx, sy) * 1.12, o: `${ox - tr.left}px ${oy - tr.top}px` };
+  }
+
   /* -- home about: the emblem across the whole screen, every bar a window onto one photograph. On wide screens the five
         upper-left bars and the four lower-right bars sink away and the words take their places -- */
   const AH_IMG = [1595, 986];
@@ -640,13 +688,16 @@
     if (!ahWide() || !tl || !br) return;
     // each block sits in its clearing, never closer to the screen edge than the page gutter
     const sb = inner.getBoundingClientRect(), gut = parseFloat(getComputedStyle(H).getPropertyValue('--gut')) || 40;
-    const r = i => bars[i].getBoundingClientRect();
-    const a1 = r(AH_TL[0]), z1 = r(AH_TL[AH_TL.length - 1]);
-    const l1 = Math.max(gut, a1.left - sb.left);
-    Object.assign(tl.style, { left: l1 + 'px', width: (z1.right - sb.left - l1 - 12) + 'px', top: (a1.top - sb.top + 4) + 'px' });
-    const a2 = r(AH_BR[0]), z2 = r(AH_BR[AH_BR.length - 1]);
-    const rr = Math.min(sb.width - gut, z2.right - sb.left), l2 = a2.left - sb.left + 12;
-    Object.assign(br.style, { left: l2 + 'px', width: (rr - l2) + 'px', top: (a2.top - sb.top + 4) + 'px' });
+    // each group's clearing runs from its outer edge (kept off the screen edge by the gutter) to 12px short of the bars
+    // still standing; the emblem mirrors in Arabic, so which side is outer is read from where the group sits
+    const place = (el, idx) => {
+      const rs = idx.map(i => bars[i].getBoundingClientRect());
+      const L = Math.min(...rs.map(b => b.left)) - sb.left, R = Math.max(...rs.map(b => b.right)) - sb.left;
+      const atLeft = L < sb.width - R;
+      const l = atLeft ? Math.max(gut, L) : L + 12, r = atLeft ? R - 12 : Math.min(sb.width - gut, R);
+      Object.assign(el.style, { left: l + 'px', width: (r - l) + 'px', top: (rs[0].top - sb.top + 4) + 'px' });
+    };
+    place(tl, AH_TL); place(br, AH_BR);
   }
   // the bars rise out of the ground from the middle outward, the lower row first. On wide screens the words wait for the
   // scroll (aboutH); on narrow ones nothing sinks, so the words arrive here with the bars
@@ -658,9 +709,9 @@
     bars.forEach((b, i) => tl.fromTo(b, { '--rise': '100%' }, { '--rise': '0%', duration: 1, ease: 'power3.out' }, 0.05 + Math.abs((i % 14) - 6.5) * 0.045 + (i < 14 ? 0.12 : 0)));
     if (!ahWide()) {
       tl.fromTo($('[data-ah-head]', about), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E }, 0.45)
-        .fromTo(lines, { yPercent: 115 }, { yPercent: 0, duration: 1.2, ease: E, stagger: 0.09 }, 0.5)
-        .fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, 0.8)
-        .fromTo($('[data-ah-lede]', about), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E }, 0.9);
+        .fromTo(lines, { yPercent: RTL ? 165 : 115 }, { yPercent: 0, duration: 1.2, ease: E, stagger: 0.09 }, 0.5)
+        .fromTo($('[data-ah-lede]', about), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E }, 0.8)
+        .fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, 0.95);
     }
     return tl;
   }
@@ -1065,11 +1116,13 @@
       const prev = $('[data-car-prev]', car), next = $('[data-car-next]', car);
       let idx = 0, x = 0;
       const max = () => Math.max(0, track.scrollWidth - view.clientWidth);
-      const snaps = () => { const m = max(); return items.map(it => -Math.min(it.offsetLeft - items[0].offsetLeft, m)); };
+      // from the first item's leading edge: its left in English, its right in Arabic
+      const lead = it => RTL ? items[0].offsetLeft + items[0].offsetWidth - it.offsetLeft - it.offsetWidth : it.offsetLeft - items[0].offsetLeft;
+      const snaps = () => { const m = max(); return items.map(it => -S * Math.min(lead(it), m)); };
       // the first item whose snap already shows the end of the track
-      const lastStop = () => { const s = snaps(), m = max(); const k = s.findIndex(v => v <= -m + 1); return k < 0 ? items.length - 1 : k; };
+      const lastStop = () => { const s = snaps(), m = max(); const k = s.findIndex(v => S * v <= -m + 1); return k < 0 ? items.length - 1 : k; };
       const paint = () => {
-        const m = max(), w = view.clientWidth, p = m ? Math.min(1, Math.max(0, -x / m)) : 1;
+        const m = max(), w = view.clientWidth, p = m ? Math.min(1, Math.max(0, -S * x / m)) : 1;
         if (bar) bar.style.transform = `scaleX(${(w + p * m) / (w + m)})`;
       };
       const show = i => {
@@ -1090,16 +1143,16 @@
       };
       if (prev) prev.addEventListener('click', () => go(idx - 1));
       if (next) next.addEventListener('click', () => go(idx + 1));
-      car.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return; if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1); });
+      car.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return; if (e.key === 'ArrowRight') go(idx + S); if (e.key === 'ArrowLeft') go(idx - S); });
       car._dragged = () => false;
       if (OK && window.Draggable) {
         let moved = false;
         car._dragged = () => moved;
         Draggable.create(track, {
           type: 'x', inertia: !!window.InertiaPlugin, edgeResistance: 0.85, dragClickables: true, zIndexBoost: false, minimumMovement: 6,
-          bounds: { minX: -max(), maxX: 0 },
+          bounds: RTL ? { minX: 0, maxX: max() } : { minX: -max(), maxX: 0 },
           snap: { x: v => snaps()[Math.min(nearest(v), lastStop())] },
-          onPress() { this.applyBounds({ minX: -max(), maxX: 0 }); moved = false; },
+          onPress() { this.applyBounds(RTL ? { minX: 0, maxX: max() } : { minX: -max(), maxX: 0 }); moved = false; },
           onDrag() { moved = true; setX(this.x); },
           onThrowUpdate() { setX(this.x); show(Math.min(nearest(this.x), lastStop())); },
           onDragEnd() { show(Math.min(nearest(this.endX), lastStop())); },
@@ -1186,7 +1239,7 @@
       while (row.scrollWidth < m.offsetWidth * 2.2) row.insertAdjacentHTML('beforeend', base);
       row.insertAdjacentHTML('beforeend', row.innerHTML);
       $$('li', row).forEach((li, i) => { if (i >= base.split('<li').length - 1) li.setAttribute('aria-hidden', 'true'); });
-      const tw = G.to(row, { xPercent: -50, duration: row.scrollWidth / 90, ease: 'none', repeat: -1 });
+      const tw = G.to(row, { xPercent: -50 * S, duration: row.scrollWidth / 90, ease: 'none', repeat: -1 });
       m.addEventListener('mouseenter', () => G.to(tw, { timeScale: 0, duration: 0.8, ease: 'power2.out' }));
       m.addEventListener('mouseleave', () => G.to(tw, { timeScale: 1, duration: 0.8, ease: 'power2.in' }));
     });
@@ -1373,8 +1426,8 @@
     if (form) form.addEventListener('submit', e => {
       e.preventDefault();
       const inp = $('input', form), msg = $('.foot-news-msg', form);
-      if (!inp.value || !inp.checkValidity()) { msg.textContent = 'Enter an email address like name@company.com.'; inp.focus(); return; }
-      msg.textContent = 'Subscribed. We will write when there is news on our places.';
+      if (!inp.value || !inp.checkValidity()) { msg.textContent = T('Enter an email address like name@company.com.', 'أدخل بريدًا إلكترونيًا صحيحًا، مثل name@company.com.'); inp.focus(); return; }
+      msg.textContent = T('Subscribed. We will write when there is news on our places.', 'تم الاشتراك. سنراسلك عند وجود أخبار جديدة عن مشروعاتنا.');
       inp.value = '';
     });
   }
@@ -1398,7 +1451,7 @@
     splits(); words(); fades(); rules(); parallax(); reveals(); counters();
     ridge(); layers(); values(); talk();
     const after = [];
-    pages.forEach(fn => { try { const r = fn({ G, ST, OK, RM, FINE, E, $, $$, d, H, lenis, scrollToEl, softRefresh, windowTimeline, hwinTimeline, stopScroll, noOrphans }); if (typeof r === 'function') after.push(r); } catch (err) { console.error(err); } });
+    pages.forEach(fn => { try { const r = fn({ G, ST, OK, RM, FINE, E, $, $$, d, H, RTL, S, T, lenis, scrollToEl, softRefresh, windowTimeline, hwinTimeline, stopScroll, noOrphans }); if (typeof r === 'function') after.push(r); } catch (err) { console.error(err); } });
     const playHero = heroHome();
     aboutH(); // after the hero, so its scroll positions count the hero's pin
     projects();

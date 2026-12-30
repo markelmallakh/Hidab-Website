@@ -7,7 +7,7 @@
   const WIDE = matchMedia('(min-width: 900px)');
 
   HIDAB.page(k => {
-    const { G, ST, OK, RM, FINE, E, $, $$, d, H, scrollToEl, softRefresh, windowTimeline, stopScroll } = k;
+    const { G, ST, OK, RM, FINE, E, $, $$, d, H, RTL, S, T, scrollToEl, softRefresh, windowTimeline, stopScroll } = k;
     const after = [];
     // phones: popups, annotations and side drawers rise from the bottom edge as sheets
     const SHEET_Q = matchMedia('(max-width: 640px)');
@@ -237,10 +237,10 @@
       G.matchMedia().add('(min-width: 900px)', () => {
           const dist = () => Math.max(0, track.scrollWidth - innerWidth);
           const tl = G.timeline({ defaults: { ease: 'none' } });
-          tl.to(track, { x: () => -dist(), duration: 1 }, 0);
+          tl.to(track, { x: () => -S * dist(), duration: 1 }, 0);
           if (bar) tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1 }, 0);
-          $$('.vm-word', track).forEach(w => tl.fromTo(w, { xPercent: 12 }, { xPercent: -12, duration: 1 }, 0));
-          $$('.strip-i img, .vm-pic img', track).forEach(im => tl.fromTo(im, { xPercent: 6 }, { xPercent: -6, duration: 1 }, 0));
+          $$('.vm-word', track).forEach(w => tl.fromTo(w, { xPercent: 12 * S }, { xPercent: -12 * S, duration: 1 }, 0));
+          $$('.strip-i img, .vm-pic img', track).forEach(im => tl.fromTo(im, { xPercent: 6 * S }, { xPercent: -6 * S, duration: 1 }, 0));
           ST.create({ trigger: sec, start: 'top top', end: () => '+=' + dist(), pin, scrub: 1, animation: tl, invalidateOnRefresh: true, anticipatePin: 1 });
           return () => G.set(track, { clearProps: 'transform' });
       });
@@ -278,7 +278,7 @@
           const p = vertical ? { y: a.offsetTop, height: a.offsetHeight } : { x: a.offsetLeft, width: a.offsetWidth };
           OK && !RM ? G.to(ind, { ...p, duration: 0.6, ease: E }) : Object.assign(ind.style, vertical ? { transform: `translateY(${p.y}px)`, height: p.height + 'px' } : { transform: `translateX(${p.x}px)`, width: p.width + 'px' });
         }
-        if (a && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' });
+        if (a && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: RTL ? a.offsetLeft + a.offsetWidth - nav.clientWidth + 24 : a.offsetLeft - 24, behavior: 'smooth' });
       };
       if (OK) targets.forEach((t, i) => ST.create({ trigger: t, start: 'top 45%', end: 'bottom 45%', onToggle: s => s.isActive && set(links[i]) }));
       const ax = nav.dataset.spy === 'v' ? 'scaleY' : 'scaleX';
@@ -506,7 +506,7 @@
       const pad = n => String(n).padStart(2, '0');
       const thumbs = items.map((it, i) => {
         const b = d.createElement('button'); b.type = 'button'; b.className = 'gv-t';
-        b.setAttribute('aria-label', 'Photo ' + (i + 1) + ': ' + it.dataset.cap);
+        b.setAttribute('aria-label', T('Photo ', 'صورة ') + (i + 1) + ': ' + it.dataset.cap);
         const im = $('img', it); b.innerHTML = `<img src="${im.getAttribute('src')}" alt="" loading="lazy">`;
         b.addEventListener('click', () => go(i)); th.appendChild(b); return b;
       });
@@ -642,7 +642,7 @@
       // phones: the tooltip is a bottom sheet on the page, with a close key; a tap anywhere else closes it
       if (SHEET()) {
         card.classList.add('mp-sheet'); d.body.appendChild(card);
-        const x = d.createElement('button'); x.type = 'button'; x.className = 'mp-sheet-x'; x.setAttribute('aria-label', 'Close');
+        const x = d.createElement('button'); x.type = 'button'; x.className = 'mp-sheet-x'; x.setAttribute('aria-label', T('Close', 'إغلاق'));
         x.addEventListener('click', e => { e.stopPropagation(); show(-1); });
         card.prepend(x);
         d.addEventListener('click', e => { if (open > -1 && !card.contains(e.target) && !box.contains(e.target)) show(-1); });
@@ -809,7 +809,7 @@
       // the sticky stage needs room to stay put while the strip travels: about 1.25 px of scroll for each px it moves
       const size = () => { pin.style.height = (stage.offsetHeight + dist() * 1.25) + 'px'; };
       size(); addEventListener('resize', size);
-      const tw = G.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: {
+      const tw = G.to(track, { x: () => -S * dist(), ease: 'none', scrollTrigger: {
         trigger: pin, start: () => 'top ' + (parseFloat(getComputedStyle(stage).top) || 0), end: () => '+=' + dist() * 1.25,
         scrub: 0.6, invalidateOnRefresh: true, onRefreshInit: size,
         onUpdate: st => {
@@ -817,8 +817,8 @@
           if (n) n.textContent = String(Math.min(items.length, 1 + Math.round(st.progress * (items.length - 1)))).padStart(2, '0');
         } } });
       // each photo drifts a little inside its frame as the strip moves
-      items.forEach(it => G.fromTo($('img', it), { xPercent: 6 }, { xPercent: -6, ease: 'none', scrollTrigger: {
-        trigger: it, containerAnimation: tw, start: 'left right', end: 'right left', scrub: true } }));
+      items.forEach(it => G.fromTo($('img', it), { xPercent: 6 * S }, { xPercent: -6 * S, ease: 'none', scrollTrigger: {
+        trigger: it, containerAnimation: tw, start: RTL ? 'right left' : 'left right', end: RTL ? 'left right' : 'right left', scrub: true } }));
     });
     $$('[data-unit]').forEach(btn => btn.addEventListener('click', e => {
       const car = btn.closest('[data-carousel]');
@@ -841,7 +841,7 @@
     const gmapsLoad = key => window.google && google.maps ? Promise.resolve() : (window.__gmP || (window.__gmP = new Promise((res, rej) => {
       window.__gmReady = res;
       const sc = d.createElement('script');
-      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=__gmReady`;
+      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly${H.lang === 'ar' ? '&language=ar&region=EG' : ''}&callback=__gmReady`;
       sc.async = true; sc.onerror = rej; d.head.appendChild(sc);
     })));
     const gmapsJs = box => {
@@ -909,8 +909,8 @@
     /* ── forms location without a key: a quiet MapLibre map (OpenFreeMap tiles, OSRM routes), in the site's palette.
        Picking a place glides the camera to frame its drive while the route draws out from FORMS. ── */
     const mlLoad = () => window.maplibregl ? Promise.resolve() : (window.__mlP || (window.__mlP = new Promise((res, rej) => {
-      const css = d.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/vendor/maplibre-gl.css'; d.head.appendChild(css);
-      const sc = d.createElement('script'); sc.src = 'assets/vendor/maplibre-gl.js'; sc.async = true; sc.onload = res; sc.onerror = rej; d.head.appendChild(sc);
+      const css = d.createElement('link'); css.rel = 'stylesheet'; css.href = (window.HIDAB_ROOT || '') + 'assets/vendor/maplibre-gl.css'; d.head.appendChild(css);
+      const sc = d.createElement('script'); sc.src = (window.HIDAB_ROOT || '') + 'assets/vendor/maplibre-gl.js'; sc.async = true; sc.onload = res; sc.onerror = rej; d.head.appendChild(sc);
     })));
     // the positron style, quietened: no shops or house numbers, warm paper ground, soft water and parks
     const mlTune = map => {
@@ -1179,8 +1179,8 @@
         const flag = iso => iso.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
         const list = [...ccSel.options].map(o => ({ iso: o.value, dial: o.dataset.dial, name: o.textContent.replace(/\s*\(.*\)$/, '') }));
         const cc = d.createElement('div'); cc.className = 'cc';
-        cc.innerHTML = '<button type="button" class="cc-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Country code"><span class="cc-flag" aria-hidden="true"></span><span class="cc-code"></span>' + ARROW + '</button>'
-          + '<div class="cc-menu"><label class="cc-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="text" placeholder="Search country or code" aria-label="Search country or code" autocomplete="off"></label><ul class="cc-list" role="listbox" aria-label="Country codes" data-lenis-prevent></ul></div>';
+        cc.innerHTML = '<button type="button" class="cc-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="' + T('Country code', 'رمز الدولة') + '"><span class="cc-flag" aria-hidden="true"></span><span class="cc-code"></span>' + ARROW + '</button>'
+          + '<div class="cc-menu"><label class="cc-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input type="text" placeholder="' + T('Search country or code', 'ابحث باسم الدولة أو الرمز') + '" aria-label="' + T('Search country or code', 'ابحث باسم الدولة أو الرمز') + '" autocomplete="off"></label><ul class="cc-list" role="listbox" aria-label="' + T('Country codes', 'رموز الدول') + '" data-lenis-prevent></ul></div>';
         ccSel.parentNode.insertBefore(cc, ccSel); cc.prepend(ccSel);
         ccSel.tabIndex = -1;
         const btn = $('.cc-btn', cc), ul = $('.cc-list', cc), q = $('.cc-search input', cc), phone = $('input[type=tel]', form);
@@ -1196,7 +1196,7 @@
         const render = () => {
           const s = q.value.trim().toLowerCase().replace(/^\+/, '');
           shown = list.filter(c => !s || c.name.toLowerCase().includes(s) || c.dial.replace('+', '').startsWith(s) || c.iso.toLowerCase() === s);
-          ul.innerHTML = shown.length ? shown.map((c, k) => '<li role="option" data-k="' + k + '" aria-selected="' + (c.iso === ccSel.value) + '"><span aria-hidden="true">' + flag(c.iso) + '</span><span>' + c.name + '</span><span class="cc-dial">' + c.dial + '</span></li>').join('') : '<li class="cc-empty" role="presentation">No match</li>';
+          ul.innerHTML = shown.length ? shown.map((c, k) => '<li role="option" data-k="' + k + '" aria-selected="' + (c.iso === ccSel.value) + '"><span aria-hidden="true">' + flag(c.iso) + '</span><span>' + c.name + '</span><span class="cc-dial">' + c.dial + '</span></li>').join('') : '<li class="cc-empty" role="presentation">' + T('No match', 'لا توجد نتائج') + '</li>';
           hi(Math.max(0, shown.findIndex(c => c.iso === ccSel.value)), true);
         };
         const open = () => { $$('.dd.open', form).forEach(x => x._close()); cc.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); q.value = ''; render(); setTimeout(() => q.focus({ preventScroll: true }), 30); };
@@ -1268,12 +1268,12 @@
         let first = null;
         $$('input,select,textarea', form).forEach(f => {
           if (f.disabled || f.checkValidity()) return;
-          let msg = 'Please fill this in.';
-          if (f.type === 'email') msg = 'Enter an email address like name@company.com.';
-          if (f.type === 'tel') msg = 'Enter a mobile number we can call.';
-          if (f.type === 'checkbox') msg = 'Please agree so we can reply.';
-          if (f.type === 'file') msg = 'Attach your CV as a PDF or Word file.';
-          if (f.type === 'radio') msg = 'Choose one.';
+          let msg = T('Please fill this in.', 'من فضلك املأ هذا الحقل.');
+          if (f.type === 'email') msg = T('Enter an email address like name@company.com.', 'أدخل بريدًا إلكترونيًا صحيحًا، مثل name@company.com.');
+          if (f.type === 'tel') msg = T('Enter a mobile number we can call.', 'أدخل رقم موبايل يمكننا التواصل معك عليه.');
+          if (f.type === 'checkbox') msg = T('Please agree so we can reply.', 'من فضلك وافق حتى نتمكن من الرد عليك.');
+          if (f.type === 'file') msg = T('Attach your CV as a PDF or Word file.', 'أرفق سيرتك الذاتية بصيغة PDF أو Word.');
+          if (f.type === 'radio') msg = T('Choose one.', 'اختر خيارًا واحدًا.');
           bad(f, msg); first = first || f;
         });
         if (first) { (first._dd || first).focus({ preventScroll: true }); scrollToEl(first.closest('.field, .check, fieldset') || first, -140); return; }
@@ -1281,7 +1281,7 @@
         const body = $('[data-form-body]', form) || form;
         if (!done) return;
         const name = (new FormData(form).get('name') || '').toString().trim().split(' ')[0];
-        const who = $('[data-done-name]', done); if (who && name) who.textContent = ', ' + name;
+        const who = $('[data-done-name]', done); if (who && name) who.textContent = T(', ', '، ') + name;
         const swap = () => { form.hidden = true; done.hidden = false; done.setAttribute('tabindex', '-1'); done.focus({ preventScroll: true }); softRefresh(); };
         if (OK && !RM) G.to(body, { autoAlpha: 0, y: -12, duration: 0.45, ease: 'power2.in', onComplete: () => { swap(); G.from(done.children, { y: 18, autoAlpha: 0, duration: 0.9, ease: E, stagger: 0.08 }); } });
         else swap();
@@ -1316,13 +1316,13 @@
         if (!$$('[data-later]', scope).length) { more.hidden = true; return; }
         busy = true;
         more.classList.add('is-loading');
-        if (status) status.textContent = 'Loading more stories';
+        if (status) status.textContent = T('Loading more stories', 'جارٍ تحميل المزيد من الأخبار');
         setTimeout(() => {
           const next = $$('[data-later]', scope).slice(0, 3);
           next.forEach(c => { c.removeAttribute('data-later'); c.hidden = false; });
           if (OK && !RM) G.fromTo(next, { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E, stagger: 0.08 });
           more.classList.remove('is-loading');
-          if (status) status.textContent = `${next.length} more stories loaded`;
+          if (status) status.textContent = T(`${next.length} more stories loaded`, `تم تحميل ${next.length} أخبار أخرى`);
           if (!$$('[data-later]', scope).length) more.hidden = true;
           softRefresh();
           busy = false;
@@ -1350,7 +1350,7 @@
         b.classList.remove('is-busy');
         if (ok) { b.classList.add('is-done'); setTimeout(() => b.classList.remove('is-done'), 1800); }
       }
-      toast(ok ? (b.dataset.copyMsg || 'Link copied.') : v);
+      toast(ok ? (b.dataset.copyMsg || T('Link copied.', 'تم نسخ الرابط.')) : v);
     }));
     $$('[data-share]').forEach(a => {
       const u = encodeURIComponent(location.href), t = encodeURIComponent(d.title);
@@ -1422,7 +1422,7 @@
         if (ctx.conditions.narrow) { rail.classList.add('is-static'); return () => rail.classList.remove('is-static'); }
         const gut = () => parseFloat(getComputedStyle(track).marginInlineStart) || 0;
         const dist = () => Math.max(0, track.scrollWidth + gut() * 2 - innerWidth);
-        const tw = G.to(track, { x: () => -dist(), ease: 'none' });
+        const tw = G.to(track, { x: () => -S * dist(), ease: 'none' });
         ST.create({ trigger: sec, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 0.8, animation: tw, invalidateOnRefresh: true, anticipatePin: 1, refreshPriority: 0.5 });
         return () => G.set(track, { clearProps: 'transform' });
       });

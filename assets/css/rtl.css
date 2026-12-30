@@ -1,0 +1,75 @@
+/* HIDAB Properties · the Arabic site (ar/), right to left, in Alexandria.
+   Most of the layout is written with logical properties and flips by itself under dir=rtl; this sheet covers the rest:
+   the typeface and its scale, arrows that point the reading way, bars that grow from the right, and indicators
+   that are placed from the physical left by script. Loaded only on ar/ pages, after pages.css. */
+
+/* type: Alexandria carries the whole page, Latin names included. Arabic letters join, so no tracking;
+   the headings sit about 10% smaller than the English and get more line height for the dots above and below */
+html[lang=ar]{--f:"Alexandria",system-ui,sans-serif;--f-serif:"Alexandria",system-ui,sans-serif;
+  --t-display:clamp(50px,9.5vw,148px);--t-h1:clamp(36px,4.5vw,70px);--t-h2:clamp(30px,3.7vw,56px);--t-h3:clamp(20px,1.6vw,24px);--t-h4:clamp(17px,1.3vw,19px);--t-lead:clamp(16px,1.2vw,18px)}
+html[lang=ar] body{font-family:var(--f);font-weight:300}
+html[lang=ar] *,html[lang=ar] *::before,html[lang=ar] *::after{letter-spacing:0!important;text-transform:none}
+html[lang=ar] body{line-height:1.75}
+html[lang=ar] .display{line-height:1.15}
+html[lang=ar] .h1{line-height:1.25}
+html[lang=ar] .h2{line-height:1.3}
+html[lang=ar] .h3,html[lang=ar] .h4{line-height:1.4}
+html[lang=ar] .lead{line-height:1.7}
+html[lang=ar] .hero-title{font-size:clamp(36px,6.5vw,118px);line-height:1.2}
+@media (max-height:760px) and (min-width:701px){html[lang=ar] .hero-title{font-size:min(6.5vw,86px)}}
+@media (max-width:520px){html[lang=ar] .hero-title{font-size:10vw}}
+html[lang=ar] .eyebrow,html[lang=ar] .label{font-size:13px;line-height:1.5}
+/* SplitText masks each line or word: give the mask room for Arabic ascenders and descenders */
+html[lang=ar] .hw,html[lang=ar] [data-split] > div{padding-block:.08em;margin-block:-.08em}
+html[lang=ar] .ln-mask{padding-block:.3em .45em;margin-block:-.3em -.45em}
+html[lang=ar] .ah-h2{line-height:1.3}
+html[lang=ar] .ah-lede{line-height:1.6}
+
+/* numbers, codes and addresses keep their own order inside Arabic text */
+[dir=rtl] .odo,[dir=rtl] [data-count],[dir=rtl] .hdr-tel-n,[dir=rtl] .cc-code,[dir=rtl] .cc-dial{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] input[type=email],[dir=rtl] input[type=tel],[dir=rtl] input[type=url]{direction:ltr;text-align:right}
+[dir=rtl] input[type=email]::placeholder,[dir=rtl] input[type=tel]::placeholder{direction:rtl}
+
+/* arrows point the way the page reads. The scale property mirrors the icon and any transform nudge on it;
+   the call-to-action icon mirrors as a whole, so its two arrows also swap the other way on hover */
+[dir=rtl] svg:has(> path[d="M2 8h11.5M9 3.5 13.5 8 9 12.5"]):not(.cta-icon *),
+[dir=rtl] svg:has(> path[d="M4 12 12 4M5.5 4H12v6.5"]):not(.cta-icon *){scale:-1 1}
+[dir=rtl] .cta-icon{scale:-1 1}
+/* nudges written with the translate property sit outside the mirror, so they turn round here */
+@media (hover:hover) and (pointer:fine){
+  [dir=rtl] .ct-dir:hover svg,[dir=rtl] .dep-dir:hover svg{translate:-2px -2px}
+  [dir=rtl] .umo:hover .umo-go svg{translate:-3px 0}
+  [dir=rtl] .uback:hover .uback-i svg{translate:3px 0}
+  [dir=rtl] .job a:hover .job-t{translate:-12px 0}
+}
+
+/* bars and rules grow from the right */
+[dir=rtl] .car-bar i,[dir=rtl] [data-rule-x],[dir=rtl] .fig::before,[dir=rtl] .rows>div::before,[dir=rtl] .ceo-by::before,
+[dir=rtl] .read-bar i,[dir=rtl] .fov-facts>div::before,[dir=rtl] .uh-bar i,[dir=rtl] .cs-bar i,[dir=rtl] .pl-tab::after,
+[dir=rtl] [data-track-bar]{transform-origin:100% 50%}
+[dir=rtl] .val-leaf .val-deco{transform-origin:0 50%}
+
+/* indicators the script places with offsetLeft, which counts from the physical left */
+[dir=rtl] .tabs-ind,[dir=rtl] .hdr-ind,[dir=rtl] .hdr-tools-ind,[dir=rtl] .spy-ind{right:auto;left:0}
+
+/* gallery viewer: previous on the right, next on the left */
+[dir=rtl] .gv-prev{left:auto;right:0}
+[dir=rtl] .gv-next{right:auto;left:0}
+
+
+/* home project cards: the English titles are small caps, Arabic has no caps so it needs the size instead */
+html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-t .h3{font-size:clamp(18px,1.45vw,22px);font-weight:600}
+html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-m{font-size:15px}
+html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-s{font-size:clamp(13px,1vw,15px)}
+@media (max-width:700px){
+  html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-t .h3{font-size:17px}
+  html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-m{font-size:13px}
+  html[lang=ar] .proj-home:not([data-pcount="1"]) .pc-s{font-size:13px}
+}
+
+/* footer Let's Talk box: the arrow points up-left in Arabic, and the two words get air between them */
+html[lang=ar] .foot-talk-a{transform:scaleX(-1)}
+html[lang=ar] .foot-talk-t{line-height:1.45}
+html[lang=ar] .foot-talk::before{clip-path:circle(0 at 0 100%)}
+html[lang=ar] .foot-talk:focus-visible::before{clip-path:circle(150% at 0 100%)}
+@media (hover:hover) and (pointer:fine){html[lang=ar] .foot-talk:hover::before{clip-path:circle(150% at 0 100%)}}
