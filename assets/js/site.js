@@ -1191,9 +1191,12 @@
           // an odd count ends on one wide photo with no neighbour, so it only rounds its corners
           const wide = i === cards.length - 1 && cards.length % 2 === 1;
           // phones round the photos less, so the small cards keep the crisp corners the desktop shows
-          const rr = matchMedia('(max-width:640px)').matches ? 2 : 4;
+          const phone = matchMedia('(max-width:640px)').matches, rr = phone ? 2 : 4;
+          // the trim always comes off the inner edge, the one facing the neighbour (in Arabic the second card sits on the left);
+          // phones open a wider seam, so the small cards read as separate
+          const cut = phone ? 6 : 4, trimLeft = right !== RTL;
           tweens.push(G.fromTo(ph, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }, {
-            clipPath: wide ? `inset(0px 0px 0px 0px round ${rr}px)` : right ? `inset(0px 0px 0px 4px round ${rr}px)` : `inset(0px 4px 0px 0px round ${rr}px)`, ease: 'power2.inOut',
+            clipPath: wide ? `inset(0px 0px 0px 0px round ${rr}px)` : trimLeft ? `inset(0px 0px 0px ${cut}px round ${rr}px)` : `inset(0px ${cut}px 0px 0px round ${rr}px)`, ease: 'power2.inOut',
             scrollTrigger: { trigger: c, start: 'top bottom', end: 'top 45%', scrub: 0.6 }
           }));
           // parallax: the photo travels slower than its frame and settles from a closer crop as the card passes
