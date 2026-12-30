@@ -515,7 +515,6 @@ fieldset.is-bad legend{color:var(--copper)}
 @media (max-width:560px){.ct-two{grid-template-columns:1fr}}
 
 /* ── LEGAL ── */
-.lg-chips{margin-block-end:8px}
 .lg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start;padding-block:clamp(40px,5vw,72px) var(--sec);border-block-start:1px solid var(--line)}
 .lg-prog{position:absolute;inset-block:0;inset-inline-start:-1px;width:2px;overflow:hidden}
 .lg-prog i{display:block;height:100%;background:var(--ink);transform-origin:50% 0;transform:scaleY(0)}

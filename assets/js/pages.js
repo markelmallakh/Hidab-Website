@@ -264,7 +264,7 @@
       G.set(fl, { autoAlpha: 0, scale: 0.8, xPercent: -50, yPercent: -50 });
     });
 
-    /* ── scroll-spy: a nav that follows the reader (FORMS sub-nav, FAQ categories, legal contents) ── */
+    /* ── scroll-spy: a nav that follows the reader (FORMS sub-nav, FAQ categories, privacy and terms contents) ── */
     $$('[data-spy]').forEach(nav => {
       const links = $$('a[href^="#"]', nav);
       const targets = links.map(a => d.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
@@ -1398,19 +1398,6 @@
         i = (i + 1) % ws.length;
       };
       after.push(() => setInterval(step, 2600));
-    });
-
-    /* ── legal: two documents behind two chips; #terms opens the second ── */
-    $$('[data-doctabs]').forEach(bar => {
-      const chips = $$('[aria-controls]', bar);
-      const pick = (id, push) => {
-        chips.forEach(c => c.setAttribute('aria-pressed', c.getAttribute('aria-controls') === id));
-        chips.forEach(c => { const doc = d.getElementById(c.getAttribute('aria-controls')); doc.hidden = c.getAttribute('aria-controls') !== id; });
-        if (push) history.replaceState(null, '', id === 'terms' ? '#terms' : location.pathname);
-        if (OK) { ST.refresh(); }
-      };
-      chips.forEach(c => c.addEventListener('click', () => pick(c.getAttribute('aria-controls'), true)));
-      pick(location.hash === '#terms' ? 'terms' : 'privacy', false);
     });
 
     /* ── leaders: the page scroll carries the row sideways while the section holds (wide screens);

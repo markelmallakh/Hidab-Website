@@ -95,7 +95,7 @@
   }));
   // pages open through the eight short centre bars (the plateau): 5 to 8 above, 19 to 22 below
   const CENTER = [5, 6, 7, 8, 19, 20, 21, 22];
-  const PAGE_BAR = { index: 6, about: 5, projects: 7, forms: 8, media: 19, article: 20, faqs: 21, careers: 22, vacancy: 8, contact: 20, legal: 21 };
+  const PAGE_BAR = { index: 6, about: 5, projects: 7, forms: 8, media: 19, article: 20, faqs: 21, careers: 22, vacancy: 8, contact: 20, privacy: 21, terms: 22 };
   const barFor = (name, avoid) => { let b = PAGE_BAR[name] ?? 6; if (b === avoid) b = CENTER[(CENTER.indexOf(b) + 3) % CENTER.length]; return b; };
   const hx = $('.hx'), hxSvg = hx && $('.hx-live', hx);
   let hxNodes = null;
