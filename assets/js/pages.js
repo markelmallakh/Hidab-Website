@@ -328,7 +328,8 @@
           } else badge.style.top = '';
           // the rows above the first tag sit behind the header: a plain band covers them, ending on the line between rows
           // (the dot field is inset 2px past the stage, hence the + 2)
-          dots.style.setProperty('--cap', (lineY(firstY(Math.max(104, H * 0.13))) + 2) + 'px');
+          // phones keep one row of dots open under the header, so the field sits even above the first tag and below the last
+          dots.style.setProperty('--cap', (lineY(firstY(Math.max(104, H * 0.13))) - (innerWidth <= 640 ? p : 0) + 2) + 'px');
         };
         placeTags();
         addEventListener('resize', placeTags);

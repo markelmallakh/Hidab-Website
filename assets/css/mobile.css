@@ -572,6 +572,6 @@
 
 /* FORMS unit pages on phones: a smaller title, and the intro line at the regular weight */
 @media (max-width:640px){
-  .uph-h{font-size:48px}
+  .uph-h{font-size:32px;letter-spacing:-.03em;line-height:1.05}
   .uph-lead{font-size:17px;font-weight:400}
 }
