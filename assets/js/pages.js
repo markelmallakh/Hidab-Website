@@ -148,7 +148,8 @@
       const layout = () => {
         const W = box.clientWidth, Hh = box.clientHeight;
         bars.forEach(b => { b.style.setProperty('--x', b.offsetLeft + 'px'); b.style.setProperty('--y', b.offsetTop + 'px'); });
-        const fitTo = ([iw, ih]) => { const s = Math.max(W / iw, Hh / ih) * 1.1; return [iw * s, ih * s, (W - iw * s) / 2, (Hh - ih * s) / 2]; };
+        // the photograph drifts 30px either way (--py), so it always overhangs the emblem by more than that
+        const fitTo = ([iw, ih]) => { const s = Math.max(Math.max(W / iw, Hh / ih) * 1.1, (Hh + 68) / ih); return [iw * s, ih * s, (W - iw * s) / 2, (Hh - ih * s) / 2]; };
         const [w1, h1, x1, y1] = fitTo(IMG[0]), [w2, h2, x2, y2] = fitTo(IMG[1]);
         Object.entries({ '--bgw': w1, '--bgh': h1, '--bgx': x1, '--bgy': y1, '--bgw2': w2, '--bgh2': h2, '--bgx2': x2, '--bgy2': y2 }).forEach(([k, v]) => box.style.setProperty(k, v + 'px'));
         // each statement sits in its clearing, centred on the emblem's height
@@ -172,7 +173,7 @@
       const rise = G.timeline({ scrollTrigger: { trigger: pp, start: 'top 85%', end: 'top top', scrub: 0.8, refreshPriority: 1 } });
       bars.forEach((b, i) => rise.to(b, { '--rise': '0%', duration: 1, ease: 'power2.out' }, Math.abs(col(i) - 6.5) * 0.07 + (row(i) ? 0 : 0.14)));
       // the held part, in units: one unit is roughly one screen of scrolling; the last OVER units are the values sliding up
-      const OVER = 1.2, T = 6.3;
+      const OVER = 1.2, T = 5.5;
       const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: pp, start: 'top top', end: () => '+=' + Math.round(pp.offsetHeight * T / OVER), pin: true, scrub: 0.6, invalidateOnRefresh: true, refreshPriority: 1 } });
       tl.fromTo(bars, { '--py': '-30px' }, { '--py': '30px', duration: T - OVER }, 0);
       // the wave across a group takes the same time however many columns it has (a leg on wide screens, all fourteen on phones)
@@ -190,8 +191,8 @@
       lift('mission', 2.0);
       // ...which then spreads across the rest of the emblem, column by column
       bars.forEach((b, i) => { if (!back.includes(i)) tl.fromTo(layer2[i], { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, 2.25 + (col(i) - 5) * 0.045 + row(i) * 0.03); });
+      // the sequence ends on the vision: photo, mission, photo, vision, then the values rise over it
       sink('vision', 2.95); show('vision', 3.5);
-      hide('vision', 4.3); lift('vision', 4.45);
       // the values section rises over the whole picture as it settles back and darkens a little
       tl.fromTo(stage, { scale: 1 }, { scale: 0.94, duration: OVER, immediateRender: false }, T - OVER);
       tl.fromTo(shade, { opacity: 0 }, { opacity: 0.3, duration: OVER, immediateRender: false }, T - OVER);
@@ -309,12 +310,22 @@
           tags.forEach(t => {
             Object.assign(t.style, { inset: 'auto', width: 'auto', height: 'auto' });
             const r = t.getBoundingClientRect();
-            const w = Math.ceil((r.width + 8) / p) * p, h = Math.max(1, Math.ceil(parseFloat(getComputedStyle(t).fontSize) * 1.5 / p)) * p;
+            // phones: both tags sit in the middle of their row. A dot sits on the centre line, so an odd number of cells
+            // centres on it and leaves the same number of dots either side
+            const mid = innerWidth <= 640;
+            let n = Math.ceil((r.width + 8) / p);
+            if (mid && n % 2 === 0) n += 1;
+            const w = n * p, h = Math.max(1, Math.ceil(parseFloat(getComputedStyle(t).fontSize) * 1.5 / p)) * p;
             let x, y;
-            if (t.classList.contains('fx-tag-a')) { x = lineX(firstX(gut)); y = lineY(firstY(Math.max(104, H * 0.13))); }
-            else { x = lineX(lastX(S - gut)) - w; y = lineY(lastY(H - 32)) - h; }
+            if (t.classList.contains('fx-tag-a')) { x = mid ? S / 2 - w / 2 : lineX(firstX(gut)); y = lineY(firstY(Math.max(104, H * 0.13))); }
+            else { x = mid ? S / 2 - w / 2 : lineX(lastX(S - gut)) - w; y = lineY(lastY(H - 32)) - h; }
             Object.assign(t.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
           });
+          // phones: the FORMS badge sits halfway between the two tags, on a dot so the grid around it stays even
+          if (innerWidth <= 640 && tags.length > 1) {
+            const a = tags[0].offsetTop + tags[0].offsetHeight, b = tags[1].offsetTop;
+            badge.style.top = (H / 2 + Math.round(((a + b) / 2 - H / 2) / p) * p) + 'px';
+          } else badge.style.top = '';
           // the rows above the first tag sit behind the header: a plain band covers them, ending on the line between rows
           // (the dot field is inset 2px past the stage, hence the + 2)
           dots.style.setProperty('--cap', (lineY(firstY(Math.max(104, H * 0.13))) + 2) + 'px');
@@ -719,19 +730,8 @@
       const rows = $$('.fac-r', list), ang = innerWidth < 900 ? -2 : -3.4;
       // each row sits above the one after it, so the next row slides out from behind it
       rows.forEach((row, i) => { row.style.zIndex = rows.length - i; });
-      // phones: the list is taller than the screen, so each row gets its own unfold while it climbs the screen,
-      // starting deeper behind the row above and tilted further, so the move reads clearly under the thumb
-      if (SHEET()) {
-        rows.forEach((row, i) => {
-          if (!i) return;
-          const at = f => () => 'top+=' + row.offsetTop + ' ' + f;
-          const st = { trigger: list, start: at('98%'), end: at('58%'), scrub: 0.5, invalidateOnRefresh: true };
-          G.timeline({ defaults: { ease: 'none' }, scrollTrigger: st })
-            .fromTo(row, { yPercent: -82, rotate: -7, transformOrigin: '100% 0%' }, { yPercent: 0, rotate: 0 }, 0)
-            .fromTo($('.fac-sh', row), { opacity: 0.85 }, { opacity: 0 }, 0);
-        });
-        return;
-      }
+      // phones: the rows sit flat as a plain list, no unfold
+      if (SHEET()) return;
       const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: list, start: 'top 85%', end: 'top 45%', scrub: 0.5, invalidateOnRefresh: true } });
       rows.forEach((row, i) => {
         if (!i) return;

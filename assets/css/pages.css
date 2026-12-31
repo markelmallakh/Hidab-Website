@@ -607,7 +607,8 @@ fieldset.is-bad legend{color:var(--copper)}
 .rhythm i::after{content:"";position:absolute;inset-block-start:50%;inset-inline-end:0;width:10px;height:10px;margin-block-start:-5px;border-radius:50%;background:var(--mustard)}
 .tiers{grid-column:8/-1;display:grid;gap:10px;padding:10px;background:#0A1F25;border-radius:var(--r-l)}
 .tier{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;gap:18px 16px;min-height:clamp(170px,15vw,220px);padding:clamp(18px,1.8vw,26px);overflow:hidden}
-.tier-1{background:#B6BCC5}.tier-2{background:#DEDEDE}.tier-3{background:#244158;color:#DEDEDE}
+/* the FORMS sign colours: Platform blue, Perform grey, Reform yellow */
+.tier-1{background:var(--navy);color:#DEDEDE}.tier-2{background:var(--mist)}.tier-3{background:var(--mustard);color:var(--deep)}
 .tier-h{grid-column:1;grid-row:1;align-self:start;font-size:clamp(26px,2.6vw,40px);font-weight:600;letter-spacing:-.01em;line-height:1;text-transform:uppercase}
 .tier-p{grid-column:1;grid-row:2;align-self:end;max-width:17em;font-size:15px;line-height:1.4}
 .tier-n{grid-column:2;grid-row:1/-1;align-self:end;font-family:var(--f-serif);font-weight:700;font-size:clamp(84px,8vw,128px);line-height:.78;font-variant-numeric:lining-nums}
@@ -726,7 +727,7 @@ fieldset.is-bad legend{color:var(--copper)}
 .fx-dots{--p:clamp(44px,5.2vw,84px);--r:calc(var(--p)*.24);position:absolute;inset:-2px;background:#DEDEDE;
   -webkit-mask:linear-gradient(rgb(0 0 0/var(--capa,1)),rgb(0 0 0/var(--capa,1))) 0 0/100% var(--cap,0px) no-repeat,radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p);
   mask:linear-gradient(rgb(0 0 0/var(--capa,1)),rgb(0 0 0/var(--capa,1))) 0 0/100% var(--cap,0px) no-repeat,radial-gradient(circle,transparent calc(var(--r) * var(--k,1)),#000 calc(var(--r) * var(--k,1) + .6px)) 50% 50%/var(--p) var(--p)}
-.fx-badge{position:absolute;inset-block-start:50%;inset-inline-start:50%;z-index:2;display:grid;place-items:center;width:clamp(200px,24vw,380px);aspect-ratio:1;translate:-50% -50%;background:var(--navy);color:#DEDEDE}
+.fx-badge{position:absolute;inset-block-start:50%;left:50%;z-index:2;display:grid;place-items:center;width:clamp(200px,24vw,380px);aspect-ratio:1;translate:-50% -50%;background:var(--navy);color:#DEDEDE}
 .fx-badge .forms-logo{width:64%;height:auto}
 .fx-badge i{position:absolute;width:7.5%;aspect-ratio:1;border-radius:50%;background:var(--mist)}
 .fx-badge i:nth-child(1){inset-block-start:4%;inset-inline-start:4%}
@@ -767,8 +768,6 @@ fieldset.is-bad legend{color:var(--copper)}
 /* the three uses stand side by side with no frame, square, each one shorter than the one before (as the homepage layers) */
 .fov2 .tiers{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;padding:0;background:none;border-radius:0}
 .fov2 .tier{flex:1 1 0;min-width:0;min-height:0;height:var(--h);border-radius:0}
-/* the middle panel is lifted to near white so it still reads on the grey page without the old dark frame */
-.fov2 .tier-2{background:#F6F6F4}
 .fov2 .tier-1{--h:clamp(340px,52vh,520px)}
 .fov2 .tier-2{--h:clamp(300px,45vh,455px)}
 .fov2 .tier-3{--h:clamp(260px,38vh,390px)}

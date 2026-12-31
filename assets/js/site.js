@@ -670,56 +670,70 @@
     return { s: Math.max(sx, sy) * 1.12, o: `${ox - tr.left}px ${oy - tr.top}px` };
   }
 
-  /* -- home about: the emblem across the whole screen, every bar a window onto one photograph. On wide screens the five
-        upper-left bars and the four lower-right bars sink away and the words take their places -- */
+  /* -- home about: every bar a window onto one photograph. Phones show the whole emblem above the words; wide screens
+        show it whole, then keep only its far half, with the words in the other half -- */
   const AH_IMG = [1595, 986];
   const ahWide = () => innerWidth > 900;
-  const AH_TL = [0, 1, 2, 3, 4], AH_BR = [23, 24, 25, 26, 27]; // top row columns 1-5, bottom row columns 10-14
+  const AH_KEEP = 7; // the first seven bars of each row fold away on wide screens
+  const ahSync = bars => bars.forEach(b => { b.style.setProperty('--x', b.offsetLeft + 'px'); b.style.setProperty('--y', b.offsetTop + 'px'); });
   function ahLayout(about) {
     const box = $('[data-ah-bars]', about), inner = $('.ah-in', about);
     if (!box || !inner) return;
-    const bars = $$('.ah-bar', box), tl = $('[data-ah-tl]', about), br = $('[data-ah-br]', about);
+    const bars = $$('.ah-bar', box), tl = $('[data-ah-tl]', about);
     const W = box.clientWidth, Hh = box.clientHeight;
     if (!W || !Hh) return;
-    bars.forEach(b => { b.style.setProperty('--x', b.offsetLeft + 'px'); b.style.setProperty('--y', b.offsetTop + 'px'); });
-    const k = Math.max(W / AH_IMG[0], Hh / AH_IMG[1]) * 1.1, iw = AH_IMG[0] * k, ih = AH_IMG[1] * k;
-    Object.entries({ '--bgw': iw, '--bgh': ih, '--bgx': (W - iw) / 2, '--bgy': (Hh - ih) * 0.42 }).forEach(([n, v]) => box.style.setProperty(n, v + 'px'));
-    [tl, br].forEach(t => t && t.removeAttribute('style'));
-    if (!ahWide() || !tl || !br) return;
-    // each block sits in its clearing, never closer to the screen edge than the page gutter
-    const sb = inner.getBoundingClientRect(), gut = parseFloat(getComputedStyle(H).getPropertyValue('--gut')) || 40;
-    // each group's clearing runs from its outer edge (kept off the screen edge by the gutter) to 12px short of the bars
-    // still standing; the emblem mirrors in Arabic, so which side is outer is read from where the group sits
-    const place = (el, idx) => {
-      const rs = idx.map(i => bars[i].getBoundingClientRect());
-      const L = Math.min(...rs.map(b => b.left)) - sb.left, R = Math.max(...rs.map(b => b.right)) - sb.left;
-      const atLeft = L < sb.width - R;
-      const l = atLeft ? Math.max(gut, L) : L + 12, r = atLeft ? R - 12 : Math.min(sb.width - gut, R);
-      Object.assign(el.style, { left: l + 'px', width: (r - l) + 'px', top: (rs[0].top - sb.top + 4) + 'px' });
-    };
-    place(tl, AH_TL); place(br, AH_BR);
+    ahSync(bars);
+    const k = Math.max(W / AH_IMG[0], Hh / AH_IMG[1]) * 1.1;
+    let iw = AH_IMG[0] * k, ih = AH_IMG[1] * k, ix = (W - iw) / 2, iy = (Hh - ih) * 0.42;
+    const wide = ahWide() && tl;
+    if (wide) {
+      // the walker stands in the middle of the half that stays (the right half, the left in Arabic): the photograph moves
+      // over by a quarter of the emblem and grows about her just enough for its edges to clear every bar
+      const to = (RTL ? -1 : 1) * W / 4, ox = W / 2 + to, oy = Hh / 2, px = ix + to;
+      const s = 1.02 * Math.max(1, ox / (ox - px), (W - ox) / (px + iw - ox), oy / (oy - iy), (Hh - oy) / (iy + ih - oy));
+      ix = ox - (ox - px) * s; iy = oy - (oy - iy) * s; iw *= s; ih *= s;
+    }
+    Object.entries({ '--bgw': iw, '--bgh': ih, '--bgx': ix, '--bgy': iy }).forEach(([n, v]) => box.style.setProperty(n, v + 'px'));
+    if (tl) tl.removeAttribute('style');
+    if (!wide) return;
+    // the words fill the folded half, from the page gutter to a clear gap short of the first bar that stays, at most 620px
+    const gut = parseFloat(getComputedStyle(H).getPropertyValue('--gut')) || 40, bx = box.offsetLeft, iW = inner.clientWidth;
+    const first = bars[AH_KEEP], near = RTL ? iW - (bx + first.offsetLeft + first.offsetWidth) : bx + first.offsetLeft;
+    const w = Math.min(620, near - gut - Math.max(48, W * 0.05));
+    Object.assign(tl.style, { width: w + 'px', [RTL ? 'right' : 'left']: gut + 'px' });
+    // and centre on the emblem's height
+    tl.style.top = (box.offsetTop + Hh / 2 - tl.offsetHeight / 2) + 'px';
   }
-  // the bars rise out of the ground from the middle outward, the lower row first. On wide screens the words wait for the
-  // scroll (aboutH); on narrow ones nothing sinks, so the words arrive here with the bars
+  // the bars rise out of the ground from the middle outward, the lower row first. Phones keep the whole emblem and the
+  // words arrive with it. Wide screens arrive on the whole emblem and hold it: scrolling then folds the half next to the
+  // words shut toward the middle seam, from the outer edge in, and the words follow on the same scroll; only after that
+  // does the next card come up (its distance is set in the stylesheet). Nothing that stays ever moves
+  const AH_FOLD = 0.9; // the fold and the words take this many screens of scrolling
   function aboutEntrance(about) {
     ahLayout(about);
-    const text = $('[data-ah-text]', about), bars = $$('.ah-bar', about);
-    const lines = ahWide() || !window.SplitText || !text ? [text] : new SplitText(text, { type: 'lines', mask: 'lines', linesClass: 'ln' }).lines;
+    const text = $('[data-ah-text]', about), box = $('[data-ah-bars]', about), bars = $$('.ah-bar', about);
+    const hold = $('.ah-hold', about);
+    const lines = !window.SplitText || !text ? [text] : new SplitText(text, { type: 'lines', mask: 'lines', linesClass: 'ln' }).lines;
     const tl = G.timeline({ paused: true });
     bars.forEach((b, i) => tl.fromTo(b, { '--rise': '100%' }, { '--rise': '0%', duration: 1, ease: 'power3.out' }, 0.05 + Math.abs((i % 14) - 6.5) * 0.045 + (i < 14 ? 0.12 : 0)));
-    if (!ahWide()) {
-      tl.fromTo($('[data-ah-head]', about), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E }, 0.45)
-        .fromTo(lines, { yPercent: RTL ? 165 : 115 }, { yPercent: 0, duration: 1.2, ease: E, stagger: 0.09 }, 0.5)
-        .fromTo($('[data-ah-lede]', about), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E }, 0.8)
-        .fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, 0.95);
-    }
+    const words = (t, w) => t.fromTo($('[data-ah-head]', about), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: E }, w)
+      .fromTo(lines, { yPercent: RTL ? 165 : 115 }, { yPercent: 0, duration: 1.2, ease: E, stagger: 0.09 }, w + 0.05)
+      .fromTo($('[data-ah-lede]', about), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: E }, w + 0.35)
+      .fromTo($('[data-ah-cta]', about), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: E }, w + 0.5);
+    if (!(ahWide() && box && hold)) return words(tl, 0.45);
+    // scrolling waits while the emblem rises, so the fold never starts on a half-built emblem
+    tl.call(() => stopScroll(true), null, 0).call(() => stopScroll(false), null, tl.duration());
+    const sc = G.timeline({ defaults: { ease: 'power3.inOut' }, scrollTrigger: { trigger: hold, start: () => 'top top-=' + Math.round(innerHeight * 0.12), end: () => '+=' + Math.round(innerHeight * AH_FOLD), scrub: 0.8, refreshPriority: -1 } }); // measured after the hero's pin
+    bars.forEach((b, i) => {
+      const col = i % 14, side = i < 14 ? '--sink' : '--fall';
+      if (col < AH_KEEP) sc.fromTo(b, { [side]: '0%' }, { [side]: '100%', duration: 0.7 }, col * 0.1);
+    });
+    words(sc, 0.75);
     return tl;
   }
 
   /* -- home about, set up before the hero: the photograph's slices are measured (and again on every refresh). While the
-        section holds, the scroll sinks the five upper-left bars column by column and the headline and button rise in
-        their place, then the five lower-right bars sink, from the edge inward, for the statement; the picture drifts a
-        little inside its windows all the while. Without the scrolled version the corner bars start sunk -- */
+        section holds, the picture drifts a little inside its windows -- */
   function aboutH() {
     const about = $('.about-home'), box = about && $('[data-ah-bars]', about);
     if (!box) return;
@@ -727,22 +741,10 @@
     addEventListener('resize', () => ahLayout(about));
     if (OK) ST.addEventListener('refreshInit', () => ahLayout(about));
     const bars = $$('.ah-bar', box), hold = $('.ah-hold', about);
-    if (!OK || RM) { if (ahWide()) [...AH_TL, ...AH_BR].forEach(i => bars[i].style.setProperty('--sink', '100%')); return; }
+    if (!OK || RM) return;
     if (!hold) return;
-    const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hold, start: 'top top', end: () => '+=' + Math.round(innerHeight * (ahWide() ? 3.1 : 1.85)), scrub: 0.7, invalidateOnRefresh: true, refreshPriority: -1 } });
+    const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hold, start: 'top top', end: () => '+=' + Math.round(innerHeight * 1.85), scrub: 0.7, invalidateOnRefresh: true, refreshPriority: -1 } });
     tl.fromTo(bars, { '--py': '-28px' }, { '--py': '28px', duration: 1 }, 0);
-    if (!ahWide()) return;
-    // all ten corner bars sink together as the hold scrolls, the upper-left five led from the left, the lower-right five
-    // from the right edge; only once the last bar is down do the words come up in their places. Tied to the scroll
-    // position over two screens, with a soft catch-up, so it moves with the page both ways and no single swipe ends it.
-    // The words are hidden by the stylesheet (.ah-scrub), not only by this timeline: ScrollTrigger reverts the
-    // timeline whenever it re-measures, and the words must stay hidden through that until their turn comes
-    about.classList.add('ah-scrub');
-    const sink = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hold, start: 'top top', end: () => '+=' + Math.round(innerHeight * 2), scrub: 1.2, invalidateOnRefresh: true, refreshPriority: -1 } });
-    AH_TL.forEach((i, n) => sink.fromTo(bars[i], { '--sink': '0%' }, { '--sink': '100%', duration: 0.62, ease: 'power1.inOut', immediateRender: false }, n * 0.045));
-    AH_BR.forEach((i, n) => sink.fromTo(bars[i], { '--sink': '0%' }, { '--sink': '100%', duration: 0.62, ease: 'power1.inOut', immediateRender: false }, (AH_BR.length - 1 - n) * 0.045));
-    sink.fromTo([$('[data-ah-head]', about), $('[data-ah-text]', about), $('[data-ah-cta]', about), $('[data-ah-lede]', about)],
-      { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.34, ease: 'power2.out', stagger: 0.05, immediateRender: false }, 0.84);
   }
 
   /* -- stacking cards, whole sections (src/effects/stacking-cards.md): every child of [data-stack] sticks in turn and
@@ -1042,7 +1044,7 @@
       const layers = cards.map(c => $$(':scope > :is(img,.val-deco)', c));
       const text = cards.map(c => $$(':scope > :is(h3,p)', c));
       const mm = G.matchMedia();
-      // wide: the heading rises first, then the tiles open one after another out of the edge that faces it (the
+      // wide: the heading's light card opens from its middle line, the heading rises inside it, then the tiles open one after another out of the edge that faces it (the
       // ones touching the middle first, the side columns after), each photo or light settling inside its tile and
       // its words following
       mm.add('(min-width: 901px)', () => {
@@ -1053,14 +1055,17 @@
         const order = [0, 4, 6, 1, 3, 2, 5];
         G.set(words, { yPercent: 110 });
         G.set(aside, { autoAlpha: 0, y: 16 });
+        const card = $('.vals-top', sec);
+        if (card) G.set(card, { clipPath: 'inset(50% 0% 50% 0% round 4px)' });
         cards.forEach((c, i) => G.set(c, { clipPath: shut[i] }));
         G.set(layers.flat(), { scale: 1.25 });
         G.set(text.flat(), { autoAlpha: 0, y: 18 });
-        const tl = G.timeline({ paused: true })
-          .to(words, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09 }, 0)
-          .to(aside, { autoAlpha: 1, y: 0, duration: 0.8, ease: E }, 0.35);
+        const tl = G.timeline({ paused: true });
+        if (card) tl.fromTo(card, { clipPath: 'inset(50% 0% 50% 0% round 4px)' }, { clipPath: 'inset(0% 0% 0% 0% round 4px)', duration: 1, ease: 'expo.inOut', clearProps: 'clipPath' }, 0);
+        tl.to(words, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09 }, 0.35)
+          .to(aside, { autoAlpha: 1, y: 0, duration: 0.8, ease: E }, 0.65);
         order.forEach((i, k) => {
-          const at = 0.6 + k * 0.11;
+          const at = 0.8 + k * 0.11;
           // the hover reads the CSS scale and translate, so each tween hands those back once it lands
           tl.to(cards[i], { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.25, ease: 'expo.inOut', clearProps: 'clipPath' }, at)
             .to(layers[i], { scale: 1, duration: 1.7, ease: 'expo.out', clearProps: 'transform,scale,translate,rotate' }, at + 0.1)
@@ -1070,7 +1075,7 @@
         // eases to the middle of the screen, holds, and the page lets go once the last tile is in. Arriving from
         // far away (a reload further down, a jump link) it just plays where it is
         const grid = $('.vals-pin > .wrap', sec);
-        tl.add(() => stopScroll(false), 2.5);
+        tl.add(() => stopScroll(false), 2.7);
         ST.create({ trigger: grid, start: 'center 58%', once: true, onEnter: self => {
           const near = Math.abs(self.scroll() - self.start) < innerHeight * 0.6;
           if (near && lenis) {
@@ -1403,8 +1408,10 @@
     if (hdr) {
       const push = () => {
         const h = parseFloat(getComputedStyle(H).getPropertyValue('--hdr')) || 92;
-        const y = Math.min(0, Math.round(f.getBoundingClientRect().top - h));
+        const top = f.getBoundingClientRect().top, y = Math.min(0, Math.round(top - h));
         hdr.style.setProperty('--foot-push', y + 'px');
+        // the veil's soft blur hangs 64px under the bar; cut it at the footer's top edge so it never clouds the footer
+        hdr.style.setProperty('--veil-cut', Math.max(0, Math.min(64, Math.round(h + 64 - top))) + 'px');
         hdr.classList.toggle('is-foot', y <= -h);
       };
       push();

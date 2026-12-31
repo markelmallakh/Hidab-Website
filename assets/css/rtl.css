@@ -15,8 +15,8 @@ html[lang=ar] .h1{line-height:1.25}
 html[lang=ar] .h2{line-height:1.3}
 html[lang=ar] .h3,html[lang=ar] .h4{line-height:1.4}
 html[lang=ar] .lead{line-height:1.7}
-html[lang=ar] .hero-title{font-size:clamp(36px,6.5vw,118px);line-height:1.2}
-@media (max-height:760px) and (min-width:701px){html[lang=ar] .hero-title{font-size:min(6.5vw,86px)}}
+html[lang=ar] .hero-title{font-size:clamp(36px,5.2vw,96px);line-height:1.2}
+@media (max-height:760px) and (min-width:701px){html[lang=ar] .hero-title{font-size:min(5.2vw,69px)}}
 @media (max-width:520px){html[lang=ar] .hero-title{font-size:10vw}}
 html[lang=ar] .eyebrow,html[lang=ar] .label{font-size:13px;line-height:1.5}
 /* SplitText masks each line or word: give the mask room for Arabic ascenders and descenders */
